@@ -208,6 +208,8 @@ export const KanbanGroup = observer(function KanbanGroup(props: IKanbanGroup) {
     if (groupByKey) {
       if (groupByKey === "state") {
         preloadedData = { ...preloadedData, state_id: groupValue };
+      } else if (groupByKey === "issue_type" && groupValue != "None") {
+        preloadedData = { ...preloadedData, type_id: groupValue };
       } else if (groupByKey === "priority") {
         preloadedData = { ...preloadedData, priority: groupValue };
       } else if (groupByKey === "cycle") {
@@ -228,6 +230,8 @@ export const KanbanGroup = observer(function KanbanGroup(props: IKanbanGroup) {
     if (subGroupByKey) {
       if (subGroupByKey === "state") {
         preloadedData = { ...preloadedData, state_id: subGroupValue };
+      } else if (subGroupByKey === "issue_type" && subGroupValue != "None") {
+        preloadedData = { ...preloadedData, type_id: subGroupValue };
       } else if (subGroupByKey === "priority") {
         preloadedData = { ...preloadedData, priority: subGroupValue };
       } else if (subGroupByKey === "cycle") {

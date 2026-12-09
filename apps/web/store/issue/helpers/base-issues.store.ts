@@ -115,6 +115,7 @@ export interface IBaseIssuesStore {
 export const ISSUE_GROUP_BY_KEY: Record<TIssueDisplayFilterOptions, keyof TIssue> = {
   project: "project_id",
   state: "state_id",
+  issue_type: "type_id",
   "state_detail.group": "state_id", // state_detail.group is only being used for state_group display,
   priority: "priority",
   labels: "label_ids",
@@ -131,6 +132,7 @@ export const ISSUE_FILTER_DEFAULT_DATA: Record<TIssueDisplayFilterOptions, keyof
   cycle: "cycle_id",
   module: "module_ids",
   state: "state_id",
+  issue_type: "type_id",
   "state_detail.group": "state__group", // state_detail.group is only being used for state_group display,
   priority: "priority",
   labels: "label_ids",
@@ -151,6 +153,8 @@ const ISSUE_ORDERBY_KEY: Record<TIssueOrderByOptions, keyof TIssue> = {
   sort_order: "sort_order",
   state__name: "state_id",
   "-state__name": "state_id",
+  type__name: "type_id",
+  "-type__name": "type_id",
   assignees__first_name: "assignee_ids",
   "-assignees__first_name": "assignee_ids",
   labels__name: "label_ids",
@@ -1681,7 +1685,7 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
    * @returns string | string[] of sortable fields to be used for sorting
    */
   populateIssueDataForSorting(
-    dataType: "state_id" | "label_ids" | "assignee_ids" | "module_ids" | "cycle_id" | "estimate_point",
+    dataType: "state_id" | "type_id" | "label_ids" | "assignee_ids" | "module_ids" | "cycle_id" | "estimate_point",
     dataIds: string | string[] | null | undefined,
     projectId: string | undefined | null,
     order?: "asc" | "desc"
@@ -1699,6 +1703,15 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
         for (const dataId of dataIdsArray) {
           const state = stateMap[dataId];
           if (state && state.name) dataValues.push(state.name.toLocaleLowerCase());
+        }
+        break;
+      }
+      case "type_id": {
+        const issueTypeMap = this.rootIssueStore?.issueTypeMap;
+        if (!issueTypeMap) break;
+        for (const dataId of dataIdsArray) {
+          const issueType = issueTypeMap[dataId];
+          if (issueType && issueType.name) dataValues.push(issueType.name.toLocaleLowerCase());
         }
         break;
       }
@@ -1781,6 +1794,20 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
           orderBy(
             array,
             (issue) => this.populateIssueDataForSorting("state_id", issue?.["state_id"], issue?.["project_id"]),
+            ["desc"]
+          )
+        );
+      case "type__name":
+        return getIssueIds(
+          orderBy(array, (issue) =>
+            this.populateIssueDataForSorting("type_id", issue?.["type_id"], issue?.["project_id"])
+          )
+        );
+      case "-type__name":
+        return getIssueIds(
+          orderBy(
+            array,
+            (issue) => this.populateIssueDataForSorting("type_id", issue?.["type_id"], issue?.["project_id"]),
             ["desc"]
           )
         );

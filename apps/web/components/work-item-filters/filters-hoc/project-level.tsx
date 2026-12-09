@@ -17,6 +17,7 @@ import { removeNillKeys } from "@/components/issues/issue-layouts/utils";
 import { CreateUpdateProjectViewModal } from "@/components/views/modal";
 // hooks
 import { useCycle } from "@/hooks/store/use-cycle";
+import { useIssueType } from "@/hooks/store/use-issue-type";
 import { useLabel } from "@/hooks/store/use-label";
 import { useMember } from "@/hooks/store/use-member";
 import { useModule } from "@/hooks/store/use-module";
@@ -48,6 +49,7 @@ export const ProjectLevelWorkItemFiltersHOC = observer(function ProjectLevelWork
   const { data: currentUser } = useUser();
   const { allowPermissions } = useUserPermissions();
   const { getProjectCycleIds } = useCycle();
+  const { getProjectIssueTypes } = useIssueType();
   const { getProjectLabelIds } = useLabel();
   const {
     project: { getProjectMemberIds },
@@ -156,6 +158,7 @@ export const ProjectLevelWorkItemFiltersHOC = observer(function ProjectLevelWork
             title: "Success!",
             message: "Your view has been updated successfully.",
           });
+          return;
         })
         .catch(() => {
           setToast({
@@ -203,6 +206,7 @@ export const ProjectLevelWorkItemFiltersHOC = observer(function ProjectLevelWork
         {...props}
         workspaceSlug={workspaceSlug}
         cycleIds={getProjectCycleIds(projectId) ?? undefined}
+        issueTypeIds={getProjectIssueTypes(projectId)?.map((issueType) => issueType.id)}
         labelIds={getProjectLabelIds(projectId)}
         memberIds={getProjectMemberIds(projectId, false) ?? undefined}
         moduleIds={getProjectModuleIds(projectId) ?? undefined}

@@ -18,6 +18,7 @@ import {
   StartDateOutline,
   StateOutline,
   UserOutline,
+  WorkItemsOutline,
 } from "@makeplane/propel/icons";
 // plane imports
 import { Avatar } from "@makeplane/propel/components/avatar";
@@ -32,6 +33,7 @@ import type {
   IIssueLabel,
   IModule,
   IProject,
+  TIssueType,
   TWorkItemFilterProperty,
 } from "@plane/types";
 
@@ -41,6 +43,7 @@ import {
   getCreatedByFilterConfig,
   getCycleFilterConfig,
   getFileURL,
+  getIssueTypeFilterConfig,
   getLabelFilterConfig,
   getMentionFilterConfig,
   getModuleFilterConfig,
@@ -56,6 +59,7 @@ import {
 } from "@plane/utils";
 // store hooks
 import { useCycle } from "@/hooks/store/use-cycle";
+import { useIssueType } from "@/hooks/store/use-issue-type";
 import { useLabel } from "@/hooks/store/use-label";
 import { useMember } from "@/hooks/store/use-member";
 import { useModule } from "@/hooks/store/use-module";
@@ -67,6 +71,7 @@ import { useFiltersOperatorConfigs } from "@/hooks/rich-filters/use-filters-oper
 export type TWorkItemFiltersEntityProps = {
   workspaceSlug: string;
   cycleIds?: string[];
+  issueTypeIds?: string[];
   labelIds?: string[];
   memberIds?: string[];
   moduleIds?: string[];
@@ -90,11 +95,22 @@ export type TWorkItemFiltersConfig = {
 };
 
 export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps): TWorkItemFiltersConfig => {
-  const { allowedFilters, cycleIds, labelIds, memberIds, moduleIds, projectId, projectIds, stateIds, workspaceSlug } =
-    props;
+  const {
+    allowedFilters,
+    cycleIds,
+    issueTypeIds,
+    labelIds,
+    memberIds,
+    moduleIds,
+    projectId,
+    projectIds,
+    stateIds,
+    workspaceSlug,
+  } = props;
   // store hooks
   const { loader: projectLoader, getProjectById } = useProject();
   const { getCycleById } = useCycle();
+  const { getIssueTypeById, getProjectIssueTypes } = useIssueType();
   const { getLabelById } = useLabel();
   const { getModuleById } = useModule();
   const { getStateById } = useProjectState();
@@ -117,6 +133,12 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
       stateIds ? (stateIds.map((stateId) => getStateById(stateId)).filter((state) => state) as IState[]) : undefined,
     [stateIds, getStateById]
   );
+  const workItemTypes: TIssueType[] | undefined = useMemo(() => {
+    if (issueTypeIds) {
+      return issueTypeIds.map((id) => getIssueTypeById(id)).filter((item): item is TIssueType => Boolean(item));
+    }
+    return projectId ? getProjectIssueTypes(projectId) : undefined;
+  }, [issueTypeIds, projectId, getIssueTypeById, getProjectIssueTypes]);
   const workItemLabels: IIssueLabel[] | undefined = useMemo(
     () =>
       labelIds
@@ -144,6 +166,7 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
   const filterLabels = {
     state_group: t("common.state_group"),
     state_id: t("common.state"),
+    type_id: t("issue.display.properties.issue_type"),
     label_id: t("common.label"),
     cycle_id: t("common.cycle"),
     module_id: t("common.module"),
@@ -192,6 +215,27 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
         ...operatorConfigs,
       }),
     [isFilterEnabled, workItemStates, operatorConfigs, filterLabels.state_id]
+  );
+
+  // issue type filter config
+  const issueTypeFilterConfig = useMemo(
+    () =>
+      getIssueTypeFilterConfig<TWorkItemFilterProperty>("type_id")({
+        label: filterLabels.type_id,
+        isEnabled: isFilterEnabled("type_id") && workItemTypes !== undefined,
+        filterIcon: WorkItemsOutline,
+        issueTypes: workItemTypes ?? [],
+        getOptionIcon: (issueType) => (
+          <span
+            className="flex size-2.5 flex-shrink-0 rounded-full"
+            style={{
+              backgroundColor: typeof issueType.logo_props?.color === "string" ? issueType.logo_props.color : "#3A82F6",
+            }}
+          />
+        ),
+        ...operatorConfigs,
+      }),
+    [isFilterEnabled, workItemTypes, operatorConfigs, filterLabels.type_id]
   );
 
   // label filter config
@@ -401,6 +445,7 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
     areAllConfigsInitialized,
     configs: [
       stateFilterConfig,
+      issueTypeFilterConfig,
       stateGroupFilterConfig,
       assigneeFilterConfig,
       priorityFilterConfig,
@@ -420,6 +465,7 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
       project_id: projectFilterConfig,
       state_group: stateGroupFilterConfig,
       state_id: stateFilterConfig,
+      type_id: issueTypeFilterConfig,
       label_id: labelFilterConfig,
       cycle_id: cycleFilterConfig,
       module_id: moduleFilterConfig,

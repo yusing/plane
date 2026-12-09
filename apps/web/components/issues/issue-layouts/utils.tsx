@@ -63,6 +63,7 @@ import {
   SpreadsheetCreatedOnColumn,
   SpreadsheetDueDateColumn,
   SpreadsheetEstimateColumn,
+  SpreadsheetIssueTypeColumn,
   SpreadsheetLabelColumn,
   SpreadsheetModuleColumn,
   SpreadsheetCycleColumn,
@@ -147,6 +148,7 @@ export const getGroupByColumns = ({
     cycle: getCycleColumns,
     module: getModuleColumns,
     state: getStateColumns,
+    issue_type: getIssueTypeColumns,
     "state_detail.group": getStateGroupColumns,
     priority: getPriorityColumns,
     labels: getLabelsColumns,
@@ -253,6 +255,25 @@ const getStateColumns = ({ projectId }: TGetColumns): IGroupByColumn[] | undefin
       </div>
     ),
     payload: { state_id: state.id },
+  }));
+};
+
+const getIssueTypeColumns = ({ projectId }: TGetColumns): IGroupByColumn[] | undefined => {
+  const { getProjectIssueTypes, projectIssueTypes } = store.issueType;
+  const _types = projectId ? getProjectIssueTypes(projectId) : projectIssueTypes;
+  if (!_types) return;
+  return _types.map((issueType) => ({
+    id: issueType.id,
+    name: issueType.name,
+    icon: (
+      <span
+        className="inline-block size-3 shrink-0 rounded-full"
+        style={{
+          backgroundColor: typeof issueType.logo_props?.color === "string" ? issueType.logo_props.color : "#3A82F6",
+        }}
+      />
+    ),
+    payload: { type_id: issueType.id },
   }));
 };
 
@@ -874,6 +895,7 @@ export const SPREADSHEET_COLUMNS: { [key in keyof IIssueDisplayProperties]: TSpr
   priority: SpreadsheetPriorityColumn,
   start_date: SpreadsheetStartDateColumn,
   state: SpreadsheetStateColumn,
+  issue_type: SpreadsheetIssueTypeColumn,
   sub_issue_count: SpreadsheetSubIssueColumn,
   updated_on: SpreadsheetUpdatedOnColumn,
   attachment_count: SpreadsheetAttachmentColumn,

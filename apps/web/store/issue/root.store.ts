@@ -7,7 +7,16 @@
 import { isEmpty } from "lodash-es";
 import { autorun, makeObservable, observable } from "mobx";
 // types
-import type { ICycle, IIssueLabel, IModule, IProject, IState, IUserLite, TIssueServiceType } from "@plane/types";
+import type {
+  ICycle,
+  IIssueLabel,
+  IModule,
+  IProject,
+  IState,
+  IUserLite,
+  TIssueServiceType,
+  TIssueType,
+} from "@plane/types";
 import { EIssueServiceType } from "@plane/types";
 // plane web store
 import type { IIssueDetail } from "@/store/issue/issue-details/root.store";
@@ -51,6 +60,7 @@ export interface IIssueRootStore {
   globalViewId: string | undefined; // all issues view id
   userId: string | undefined; // user profile detail Id
   stateMap: Record<string, IState> | undefined;
+  issueTypeMap: Record<string, TIssueType> | undefined;
   stateDetails: IState[] | undefined;
   workspaceStateDetails: IState[] | undefined;
   labelMap: Record<string, IIssueLabel> | undefined;
@@ -119,6 +129,7 @@ export class IssueRootStore implements IIssueRootStore {
   globalViewId: string | undefined = undefined;
   userId: string | undefined = undefined;
   stateMap: Record<string, IState> | undefined = undefined;
+  issueTypeMap: Record<string, TIssueType> | undefined = undefined;
   stateDetails: IState[] | undefined = undefined;
   workspaceStateDetails: IState[] | undefined = undefined;
   labelMap: Record<string, IIssueLabel> | undefined = undefined;
@@ -186,6 +197,7 @@ export class IssueRootStore implements IIssueRootStore {
       userId: observable.ref,
       globalViewId: observable.ref,
       stateMap: observable,
+      issueTypeMap: observable,
       stateDetails: observable,
       workspaceStateDetails: observable,
       labelMap: observable,
@@ -210,6 +222,7 @@ export class IssueRootStore implements IIssueRootStore {
       if (this.globalViewId !== rootStore.router.globalViewId) this.globalViewId = rootStore.router.globalViewId;
       if (this.userId !== rootStore.router.userId) this.userId = rootStore.router.userId;
       if (!isEmpty(rootStore?.state?.stateMap)) this.stateMap = rootStore?.state?.stateMap;
+      if (!isEmpty(rootStore?.issueType?.issueTypeMap)) this.issueTypeMap = rootStore?.issueType?.issueTypeMap;
       if (!isEmpty(rootStore?.state?.projectStates)) this.stateDetails = rootStore?.state?.projectStates;
       if (!isEmpty(rootStore?.state?.workspaceStates)) this.workspaceStateDetails = rootStore?.state?.workspaceStates;
       if (!isEmpty(rootStore?.label?.labelMap)) this.labelMap = rootStore?.label?.labelMap;

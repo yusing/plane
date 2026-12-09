@@ -121,6 +121,7 @@ export type GroupByColumnTypes =
   | "cycle"
   | "module"
   | "state"
+  | "issue_type"
   | "state_detail.group"
   | "priority"
   | "labels"

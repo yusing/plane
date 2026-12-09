@@ -47,6 +47,7 @@ import {
 // components
 import { CycleSelect } from "@/components/dropdowns/cycle/cycle-select";
 import { EstimateSelect, getEstimatePointDisplayValue } from "@/components/dropdowns/estimate/estimate-select";
+import { IssueTypeSelect } from "@/components/dropdowns/issue-type/issue-type-select";
 import { MemberSelect } from "@/components/dropdowns/member/member-select";
 import { ModuleSelect } from "@/components/dropdowns/module/module-select";
 import { PrioritySelect } from "@/components/dropdowns/priority/priority-select";
@@ -55,6 +56,7 @@ import { StateSelect } from "@/components/dropdowns/state/state-select";
 import { useProjectEstimates } from "@/hooks/store/estimates";
 import { useEstimate } from "@/hooks/store/estimates/use-estimate";
 import { useCycle } from "@/hooks/store/use-cycle";
+import { useIssueType } from "@/hooks/store/use-issue-type";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useLabel } from "@/hooks/store/use-label";
 import { useProject } from "@/hooks/store/use-project";
@@ -119,6 +121,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
     issue.project_id ? currentActiveEstimateIdByProjectId(issue.project_id) : undefined
   );
   const { getCycleNameById } = useCycle();
+  const { getIssueTypeById } = useIssueType();
   const { getStateById } = useProjectState();
   const { data: userProfile } = useUserProfile();
   const { isMobile } = usePlatformOS();
@@ -130,6 +133,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
 
   // derived values
   const stateDetails = getStateById(issue.state_id);
+  const issueTypeDetails = getIssueTypeById(issue.type_id);
   const subIssueCount = issue?.sub_issues_count ?? 0;
 
   const issueOperations = useMemo(
@@ -156,6 +160,10 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
 
   const handleState = async (stateId: string) => {
     if (updateIssue) await updateIssue(issue.project_id, issue.id, { state_id: stateId });
+  };
+
+  const handleIssueType = async (typeId: string) => {
+    if (updateIssue) await updateIssue(issue.project_id, issue.id, { type_id: typeId });
   };
 
   const handlePriority = async (value: TIssuePriorities) => {
@@ -279,6 +287,41 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         preview: stateDetails?.name ?? none,
         disabled: isReadOnly,
         editor: ({ onEditorClose }) => renderState(getPropertyEditorProps(onEditorClose)),
+      },
+    });
+  }
+
+  // issue type
+  if (isShown("issue_type")) {
+    const issueTypeColor =
+      typeof issueTypeDetails?.logo_props?.color === "string" ? issueTypeDetails.logo_props.color : "#3A82F6";
+    const renderIssueType = (extra: TPropertyEditorProps) => (
+      <IssueTypeSelect
+        value={issue.type_id}
+        onChange={handleIssueType}
+        projectId={issue.project_id ?? undefined}
+        disabled={isReadOnly}
+        variant="pill-md"
+        {...extra}
+      />
+    );
+    entries.push({
+      key: "issue_type",
+      hidePriority: getWorkItemPropertyHidePriority("issue_type"),
+      measureKey: issueTypeDetails?.name,
+      chip: chipShell(renderIssueType({ tooltip: true })),
+      menuRow: {
+        icon: (
+          <span
+            aria-hidden="true"
+            className="inline-block size-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: issueTypeColor }}
+          />
+        ),
+        label: t("issue.display.properties.issue_type"),
+        preview: issueTypeDetails?.name ?? none,
+        disabled: isReadOnly,
+        editor: ({ onEditorClose }) => renderIssueType(getPropertyEditorProps(onEditorClose)),
       },
     });
   }

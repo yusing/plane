@@ -26,6 +26,7 @@ export type TIssueFilterPriorityObject = {
 
 export enum EIssueGroupByToServerOptions {
   "state" = "state_id",
+  "issue_type" = "type_id",
   "priority" = "priority",
   "labels" = "labels__id",
   "state_detail.group" = "state__group",
@@ -33,14 +34,15 @@ export enum EIssueGroupByToServerOptions {
   "cycle" = "cycle_id",
   "module" = "issue_module__module_id",
   "target_date" = "target_date",
+  // oxlint-disable-next-line typescript/no-duplicate-enum-values
   "project" = "project_id",
   "created_by" = "created_by",
-  // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
   "team_project" = "project_id",
 }
 
 export enum EIssueGroupBYServerToProperty {
   "state_id" = "state_id",
+  "type_id" = "type_id",
   "priority" = "priority",
   "labels__id" = "label_ids",
   "state__group" = "state__group",
@@ -92,6 +94,7 @@ export const ISSUE_PRIORITIES: {
 
 export const DRAG_ALLOWED_GROUPS: TIssueGroupByOptions[] = [
   "state",
+  "issue_type",
   "priority",
   "assignees",
   "labels",
@@ -115,6 +118,7 @@ export const ISSUE_GROUP_BY_OPTIONS: {
   titleTranslationKey: string;
 }[] = [
   { key: "state", titleTranslationKey: "common.states" },
+  { key: "issue_type", titleTranslationKey: "issue.display.properties.issue_type" },
   { key: "state_detail.group", titleTranslationKey: "common.state_groups" },
   { key: "priority", titleTranslationKey: "common.priority" },
   { key: "team_project", titleTranslationKey: "common.team_project" }, // required this on team issues
@@ -176,6 +180,10 @@ export const ISSUE_DISPLAY_PROPERTIES: {
     titleTranslationKey: "issue.display.properties.id",
   },
   {
+    key: "issue_type",
+    titleTranslationKey: "issue.display.properties.issue_type",
+  },
+  {
     key: "assignee",
     titleTranslationKey: "common.assignee",
   },
@@ -212,6 +220,7 @@ export const ISSUE_DISPLAY_PROPERTIES: {
 
 export const SPREADSHEET_PROPERTY_LIST: (keyof IIssueDisplayProperties)[] = [
   "state",
+  "issue_type",
   "priority",
   "assignee",
   "labels",
@@ -316,6 +325,14 @@ export const SPREADSHEET_PROPERTY_DETAILS: {
     descendingOrderKey: "-state__name",
     descendingOrderTitle: "Z",
     icon: "StatePropertyIcon",
+  },
+  issue_type: {
+    i18n_title: "issue.display.properties.issue_type",
+    ascendingOrderKey: "type__name",
+    ascendingOrderTitle: "A",
+    descendingOrderKey: "-type__name",
+    descendingOrderTitle: "Z",
+    icon: "LayersIcon",
   },
   updated_on: {
     i18n_title: "common.sort.updated_on",

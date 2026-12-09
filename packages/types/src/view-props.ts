@@ -13,6 +13,7 @@ export type TIssueLayouts = "list" | "kanban" | "calendar" | "spreadsheet" | "ga
 
 export type TIssueGroupByOptions =
   | "state"
+  | "issue_type"
   | "priority"
   | "labels"
   | "created_by"
@@ -35,6 +36,8 @@ export type TIssueOrderByOptions =
   | "sort_order"
   | "state__name"
   | "-state__name"
+  | "type__name"
+  | "-type__name"
   | "assignees__first_name"
   | "-assignees__first_name"
   | "labels__name"
@@ -104,6 +107,7 @@ export const WORK_ITEM_FILTER_PROPERTY_KEYS = [
   "subscriber_id",
   "label_id",
   "state_id",
+  "type_id",
   "cycle_id",
   "module_id",
   "project_id",

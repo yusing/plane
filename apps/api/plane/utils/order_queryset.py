@@ -27,6 +27,7 @@ ISSUE_ORDER_BY_ALLOWLIST = frozenset({
     "priority",
     "state__name",
     "state__group",
+    "type__name",
     "assignees__first_name",
     "labels__name",
     "issue_module__module__name",
@@ -99,6 +100,7 @@ EXPORTER_HISTORY_ORDER_BY_ALLOWLIST = frozenset({
 ISSUE_GROUP_BY_ALLOWLIST = frozenset({
     "state_id",
     "state__group",
+    "type_id",
     "priority",
     "labels__id",
     "assignees__id",
