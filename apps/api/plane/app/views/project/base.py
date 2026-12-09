@@ -37,6 +37,7 @@ from plane.db.models import (
     ProjectUserProperty,
     State,
     DEFAULT_STATES,
+    seed_project_issue_types,
     Workspace,
     WorkspaceMember,
 )
@@ -303,6 +304,11 @@ class ProjectViewSet(BaseViewSet):
                     )
                     for state in DEFAULT_STATES
                 ]
+            )
+            seed_project_issue_types(
+                project=serializer.instance,
+                workspace=serializer.instance.workspace,
+                created_by=request.user,
             )
 
             project = self.get_queryset().filter(pk=serializer.data["id"]).first()

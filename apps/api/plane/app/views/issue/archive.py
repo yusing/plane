@@ -38,10 +38,10 @@ from plane.utils.grouper import (
     issue_queryset_grouper,
 )
 from plane.utils.issue_filters import issue_filters
+from plane.utils.signature import extract_signature
 from plane.utils.order_queryset import order_issue_queryset
 from plane.utils.paginator import GroupedOffsetPaginator, SubGroupedOffsetPaginator
 from plane.app.permissions import allow_permission, ROLE, visible_relation_prefetches
-from plane.utils.error_codes import ERROR_CODES
 from plane.utils.host import base_host
 
 # Module imports
@@ -257,11 +257,7 @@ class IssueArchiveViewSet(BaseViewSet):
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
     def archive(self, request, slug, project_id, pk=None):
         issue = Issue.issue_objects.get(workspace__slug=slug, project_id=project_id, pk=pk)
-        if issue.state.group not in ["completed", "cancelled"]:
-            return Response(
-                {"error": "Can only archive completed or cancelled state group issue"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        signature = extract_signature(request)
         issue_activity.delay(
             type="issue.activity.updated",
             requested_data=json.dumps({"archived_at": str(timezone.now().date()), "automation": False}),
@@ -272,6 +268,7 @@ class IssueArchiveViewSet(BaseViewSet):
             epoch=int(timezone.now().timestamp()),
             notification=True,
             origin=base_host(request=request, is_app=True),
+            signature=signature,
         )
         issue.archived_at = timezone.now().date()
         issue.save()
@@ -286,6 +283,7 @@ class IssueArchiveViewSet(BaseViewSet):
             archived_at__isnull=False,
             pk=pk,
         )
+        signature = extract_signature(request)
         issue_activity.delay(
             type="issue.activity.updated",
             requested_data=json.dumps({"archived_at": None}),
@@ -296,6 +294,7 @@ class IssueArchiveViewSet(BaseViewSet):
             epoch=int(timezone.now().timestamp()),
             notification=True,
             origin=base_host(request=request, is_app=True),
+            signature=signature,
         )
         issue.archived_at = None
         issue.save()
@@ -313,19 +312,12 @@ class BulkArchiveIssuesEndpoint(BaseAPIView):
         if not len(issue_ids):
             return Response({"error": "Issue IDs are required"}, status=status.HTTP_400_BAD_REQUEST)
 
+        signature = extract_signature(request)
         issues = Issue.objects.filter(workspace__slug=slug, project_id=project_id, pk__in=issue_ids).select_related(
             "state"
         )
         bulk_archive_issues = []
         for issue in issues:
-            if issue.state.group not in ["completed", "cancelled"]:
-                return Response(
-                    {
-                        "error_code": ERROR_CODES["INVALID_ARCHIVE_STATE_GROUP"],
-                        "error_message": "INVALID_ARCHIVE_STATE_GROUP",
-                    },
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
             issue_activity.delay(
                 type="issue.activity.updated",
                 requested_data=json.dumps({"archived_at": str(timezone.now().date()), "automation": False}),
@@ -336,6 +328,7 @@ class BulkArchiveIssuesEndpoint(BaseAPIView):
                 epoch=int(timezone.now().timestamp()),
                 notification=True,
                 origin=base_host(request=request, is_app=True),
+                signature=signature,
             )
             issue.archived_at = timezone.now().date()
             bulk_archive_issues.append(issue)

@@ -93,6 +93,7 @@ from plane.bgtasks.storage_metadata_task import get_asset_object_metadata
 from .base import BaseAPIView
 from plane.utils.host import base_host
 from plane.utils.serializers import writable_data
+from plane.utils.signature import extract_signature, merge_signature_history
 from plane.utils.issue_relation_mapper import get_actual_relation
 from plane.bgtasks.webhook_task import model_activity
 from plane.app.permissions import ROLE
@@ -548,7 +549,11 @@ class IssueListCreateAPIEndpoint(BaseAPIView):
                     status=status.HTTP_409_CONFLICT,
                 )
 
-            serializer.save()
+            signature = extract_signature(request)
+            if signature and not serializer.validated_data.get("signature"):
+                serializer.save(signature=signature)
+            else:
+                serializer.save()
 
             # Track the issue
             issue_activity.delay(
@@ -561,6 +566,7 @@ class IssueListCreateAPIEndpoint(BaseAPIView):
                 epoch=int(timezone.now().timestamp()),
                 notification=True,
                 origin=base_host(request=request, is_app=True),
+                signature=signature,
             )
 
             # Send the model activity
@@ -846,6 +852,7 @@ class IssueDetailAPIEndpoint(BaseAPIView):
                     status=status.HTTP_409_CONFLICT,
                 )
 
+            signature = extract_signature(request)
             serializer.save()
             # Read-only fields are ignored on save, so they are not reported as changes either.
             accepted_data = writable_data(serializer, request.data)
@@ -859,6 +866,7 @@ class IssueDetailAPIEndpoint(BaseAPIView):
                 epoch=int(timezone.now().timestamp()),
                 notification=True,
                 origin=base_host(request=request, is_app=True),
+                signature=signature,
             )
             # Send the model activity for webhook dispatch
             model_activity.delay(
@@ -1576,7 +1584,14 @@ class IssueCommentListCreateAPIEndpoint(BaseAPIView):
 
         serializer = IssueCommentCreateSerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save(project_id=project_id, issue_id=issue_id, actor=request.user)
+            signature = extract_signature(request)
+            serializer.save(
+                project_id=project_id,
+                issue_id=issue_id,
+                actor=request.user,
+                signature=signature,
+                signature_history=merge_signature_history([], signature),
+            )
             issue_comment = IssueComment.objects.get(pk=serializer.instance.id)
 
             issue_activity.delay(
@@ -1587,6 +1602,7 @@ class IssueCommentListCreateAPIEndpoint(BaseAPIView):
                 project_id=str(self.kwargs.get("project_id")),
                 current_instance=None,
                 epoch=int(timezone.now().timestamp()),
+                signature=signature,
             )
 
             # Send the model activity
@@ -1742,7 +1758,14 @@ class IssueCommentDetailAPIEndpoint(BaseAPIView):
 
         serializer = IssueCommentCreateSerializer(issue_comment, data=request.data, partial=True)
         if serializer.is_valid():
-            serializer.save()
+            signature = extract_signature(request)
+            save_kwargs = {}
+            if "comment_html" in request.data and request.data["comment_html"] != issue_comment.comment_html:
+                save_kwargs["edited_at"] = timezone.now()
+            if signature:
+                save_kwargs["signature"] = signature
+                save_kwargs["signature_history"] = merge_signature_history(issue_comment.signature_history, signature)
+            serializer.save(**save_kwargs)
             issue_activity.delay(
                 type="comment.activity.updated",
                 requested_data=requested_data,
@@ -1751,6 +1774,7 @@ class IssueCommentDetailAPIEndpoint(BaseAPIView):
                 project_id=str(project_id),
                 current_instance=current_instance,
                 epoch=int(timezone.now().timestamp()),
+                signature=signature,
             )
             # Send the model activity
             model_activity.delay(
@@ -2787,3 +2811,53 @@ class IssueRelationListCreateAPIEndpoint(BaseAPIView):
             serializer_class(refetched_relations, many=True).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+class IssueArchiveUnarchiveAPIEndpoint(BaseAPIView):
+    """Archive or unarchive any work item in a project via external API."""
+
+    model = Issue
+    permission_classes = [ProjectMemberPermission]
+
+    def post(self, request, slug, project_id, pk):
+        issue = Issue.issue_objects.get(workspace__slug=slug, project_id=project_id, pk=pk)
+        signature = extract_signature(request)
+        issue_activity.delay(
+            type="issue.activity.updated",
+            requested_data=json.dumps({"archived_at": str(timezone.now().date()), "automation": False}),
+            actor_id=str(request.user.id),
+            issue_id=str(issue.id),
+            project_id=str(project_id),
+            current_instance=json.dumps(IssueSerializer(issue).data, cls=DjangoJSONEncoder),
+            epoch=int(timezone.now().timestamp()),
+            notification=True,
+            origin=base_host(request=request, is_app=True),
+            signature=signature,
+        )
+        issue.archived_at = timezone.now().date()
+        issue.save(update_fields=["archived_at"])
+        return Response({"archived_at": str(issue.archived_at)}, status=status.HTTP_200_OK)
+
+    def delete(self, request, slug, project_id, pk):
+        issue = Issue.objects.get(
+            workspace__slug=slug,
+            project_id=project_id,
+            archived_at__isnull=False,
+            pk=pk,
+        )
+        signature = extract_signature(request)
+        issue_activity.delay(
+            type="issue.activity.updated",
+            requested_data=json.dumps({"archived_at": None}),
+            actor_id=str(request.user.id),
+            issue_id=str(issue.id),
+            project_id=str(project_id),
+            current_instance=json.dumps(IssueSerializer(issue).data, cls=DjangoJSONEncoder),
+            epoch=int(timezone.now().timestamp()),
+            notification=True,
+            origin=base_host(request=request, is_app=True),
+            signature=signature,
+        )
+        issue.archived_at = None
+        issue.save(update_fields=["archived_at"])
+        return Response(status=status.HTTP_204_NO_CONTENT)

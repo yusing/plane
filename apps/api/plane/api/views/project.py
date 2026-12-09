@@ -30,6 +30,7 @@ from plane.db.models import (
     ProjectMember,
     State,
     DEFAULT_STATES,
+    seed_project_issue_types,
     Workspace,
     WorkspaceMember,
     UserFavorite,
@@ -294,6 +295,11 @@ class ProjectListCreateAPIEndpoint(BaseAPIView):
                             )
                             for state in DEFAULT_STATES
                         ]
+                    )
+                    seed_project_issue_types(
+                        project=serializer.instance,
+                        workspace=serializer.instance.workspace,
+                        created_by=request.user,
                     )
 
                     project = self.get_queryset().filter(pk=serializer.instance.id).first()

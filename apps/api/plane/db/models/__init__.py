@@ -79,7 +79,7 @@ from .workspace import (
 
 from .favorite import UserFavorite
 
-from .issue_type import IssueType
+from .issue_type import DEFAULT_ISSUE_TYPES, IssueType, ProjectIssueType, seed_project_issue_types
 
 from .recent_visit import UserRecentVisit
 

@@ -25,6 +25,7 @@ from plane.db.models import (
     IssueComment,
     IssueReaction,
     IssueSubscriber,
+    IssueType,
     Label,
     Module,
     Project,
@@ -35,6 +36,7 @@ from plane.db.models import (
 from plane.settings.redis import redis_instance
 from plane.utils.exception_logger import log_exception
 from plane.utils.issue_relation_mapper import get_inverse_relation
+from plane.utils.signature import compute_description_diff, normalize_signature
 from plane.utils.uuid import is_valid_uuid
 
 
@@ -85,30 +87,27 @@ def track_description(
     issue_activities,
     epoch,
 ):
-    if current_instance.get("description_html") != requested_data.get("description_html"):
-        last_activity = IssueActivity.objects.filter(issue_id=issue_id).order_by("-created_at").first()
-        if (
-            last_activity is not None
-            and last_activity.field == "description"
-            and actor_id == str(last_activity.actor_id)
-        ):
-            last_activity.created_at = timezone.now()
-            last_activity.save(update_fields=["created_at"])
-        else:
-            issue_activities.append(
-                IssueActivity(
-                    issue_id=issue_id,
-                    actor_id=actor_id,
-                    verb="updated",
-                    old_value=current_instance.get("description_html"),
-                    new_value=requested_data.get("description_html"),
-                    field="description",
-                    project_id=project_id,
-                    workspace_id=workspace_id,
-                    comment="updated the description to",
-                    epoch=epoch,
-                )
+    old_html = current_instance.get("description_html")
+    new_html = requested_data.get("description_html")
+    if old_html != new_html:
+        diff_text = compute_description_diff(old_html, new_html)
+        if diff_text is None:
+            return
+        issue_activities.append(
+            IssueActivity(
+                issue_id=issue_id,
+                actor_id=actor_id,
+                verb="updated",
+                old_value=old_html,
+                new_value=new_html,
+                diff=diff_text,
+                field="description",
+                project_id=project_id,
+                workspace_id=workspace_id,
+                comment="updated the description to",
+                epoch=epoch,
             )
+        )
 
 
 # Track changes in parent issue
@@ -190,6 +189,54 @@ def track_priority(
                 project_id=project_id,
                 workspace_id=workspace_id,
                 comment="updated the priority to",
+                epoch=epoch,
+            )
+        )
+
+
+# Track changes in work item type
+def track_type(
+    requested_data,
+    current_instance,
+    issue_id,
+    project_id,
+    workspace_id,
+    actor_id,
+    issue_activities,
+    epoch,
+):
+    current_type_id = current_instance.get("type_id") or current_instance.get("type")
+    requested_type_id = requested_data.get("type_id") if "type_id" in requested_data else requested_data.get("type")
+
+    if current_type_id is not None and not is_valid_uuid(str(current_type_id)):
+        current_type_id = None
+    if requested_type_id is not None and not is_valid_uuid(str(requested_type_id)):
+        requested_type_id = None
+
+    if str(current_type_id) != str(requested_type_id):
+        old_type = (
+            IssueType.objects.filter(pk=current_type_id, workspace_id=workspace_id).first()
+            if current_type_id
+            else None
+        )
+        new_type = (
+            IssueType.objects.filter(pk=requested_type_id, workspace_id=workspace_id).first()
+            if requested_type_id
+            else None
+        )
+        issue_activities.append(
+            IssueActivity(
+                issue_id=issue_id,
+                actor_id=actor_id,
+                verb="updated",
+                old_value=old_type.name if old_type else None,
+                new_value=new_type.name if new_type else None,
+                field="type",
+                project_id=project_id,
+                workspace_id=workspace_id,
+                comment="updated the type to",
+                old_identifier=old_type.id if old_type else None,
+                new_identifier=new_type.id if new_type else None,
                 epoch=epoch,
             )
         )
@@ -595,8 +642,13 @@ def create_issue_activity(
     actor_id,
     issue_activities,
     epoch,
+    signature=None,
 ):
     issue = Issue.objects.get(pk=issue_id)
+    requested_data = json.loads(requested_data) if requested_data is not None else {}
+    resolved_sig = normalize_signature(signature) or normalize_signature(
+        requested_data.get("signature") if isinstance(requested_data, dict) else None
+    ) or normalize_signature(issue.signature)
     issue_activity = IssueActivity.objects.create(
         issue_id=issue_id,
         project_id=project_id,
@@ -605,12 +657,12 @@ def create_issue_activity(
         verb="created",
         actor_id=actor_id,
         epoch=epoch,
+        signature=resolved_sig,
     )
     issue_activity.created_at = issue.created_at
     issue_activity.actor_id = issue.created_by_id
     issue_activity.save(update_fields=["created_at", "actor_id"])
-    requested_data = json.loads(requested_data) if requested_data is not None else None
-    if requested_data.get("assignee_ids") is not None:
+    if isinstance(requested_data, dict) and requested_data.get("assignee_ids") is not None:
         track_assignees(
             requested_data,
             current_instance,
@@ -638,6 +690,7 @@ def update_issue_activity(
         "parent_id": track_parent,
         "priority": track_priority,
         "state_id": track_state,
+        "type_id": track_type,
         "description_html": track_description,
         "target_date": track_target_date,
         "start_date": track_start_date,
@@ -649,6 +702,7 @@ def update_issue_activity(
         # External endpoint keys
         "parent": track_parent,
         "state": track_state,
+        "type": track_type,
         "assignees": track_assignees,
         "labels": track_labels,
     }
@@ -1559,6 +1613,7 @@ def issue_activity(
     notification=False,
     origin=None,
     intake=None,
+    signature=None,
 ):
     try:
         issue_activities = []
@@ -1613,18 +1668,27 @@ def issue_activity(
             "intake.activity.created": create_intake_activity,
         }
 
+        normalized_signature = normalize_signature(signature)
         func = ACTIVITY_MAPPER.get(type)
         if func is not None:
-            func(
-                requested_data=requested_data,
-                current_instance=current_instance,
-                issue_id=issue_id,
-                project_id=project_id,
-                workspace_id=workspace_id,
-                actor_id=actor_id,
-                issue_activities=issue_activities,
-                epoch=epoch,
-            )
+            kwargs = {
+                "requested_data": requested_data,
+                "current_instance": current_instance,
+                "issue_id": issue_id,
+                "project_id": project_id,
+                "workspace_id": workspace_id,
+                "actor_id": actor_id,
+                "issue_activities": issue_activities,
+                "epoch": epoch,
+            }
+            if func is create_issue_activity:
+                kwargs["signature"] = normalized_signature
+            func(**kwargs)
+
+        if normalized_signature:
+            for activity in issue_activities:
+                if not activity.signature:
+                    activity.signature = normalized_signature
 
         # Save all the values to database
         issue_activities_created = IssueActivity.objects.bulk_create(issue_activities)

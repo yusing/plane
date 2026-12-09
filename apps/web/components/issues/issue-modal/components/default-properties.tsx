@@ -23,6 +23,7 @@ import { getDate, renderFormattedPayloadDate, getTabIndex } from "@plane/utils";
 // components
 import { CycleSelect } from "@/components/dropdowns/cycle/cycle-select";
 import { EstimateSelect } from "@/components/dropdowns/estimate/estimate-select";
+import { IssueTypeSelect } from "@/components/dropdowns/issue-type/issue-type-select";
 import { LabelSelect } from "@/components/dropdowns/label/label-select";
 import { MemberSelect } from "@/components/dropdowns/member/member-select";
 import { ModuleSelect } from "@/components/dropdowns/module/module-select";
@@ -32,6 +33,7 @@ import { ParentIssuesListModal } from "@/components/issues/parent-issues-list-mo
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
 // hooks
 import { useProjectEstimates } from "@/hooks/store/estimates";
+import { useIssueType } from "@/hooks/store/use-issue-type";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { useUserProfile } from "@/hooks/store/user";
@@ -72,6 +74,7 @@ export const IssueDefaultProperties = observer(function IssueDefaultProperties(p
   const { areEstimateEnabledByProjectId } = useProjectEstimates();
   const { getProjectById } = useProject();
   const { getProjectDefaultStateId } = useProjectState();
+  const { getProjectDefaultIssueTypeId } = useIssueType();
   const { isMobile } = usePlatformOS();
   const { data: userProfile } = useUserProfile();
   // derived values
@@ -87,6 +90,22 @@ export const IssueDefaultProperties = observer(function IssueDefaultProperties(p
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      <Controller
+        control={control}
+        name="type_id"
+        render={({ field: { value, onChange } }) => (
+          <IssueTypeSelect
+            testId="create-work-item-type-select"
+            value={value || getProjectDefaultIssueTypeId(projectId)}
+            onChange={(typeId) => {
+              onChange(typeId);
+              handleFormChange();
+            }}
+            projectId={projectId}
+            variant="pill-md"
+          />
+        )}
+      />
       <Controller
         control={control}
         name="state_id"

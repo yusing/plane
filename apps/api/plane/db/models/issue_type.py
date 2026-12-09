@@ -11,6 +11,73 @@ from .project import ProjectBaseModel
 from .base import BaseModel
 
 
+DEFAULT_ISSUE_TYPES = [
+    {
+        "name": "TODO",
+        "description": "General task or action item",
+        "logo_props": {"color": "#3A82F6"},
+        "is_default": True,
+        "level": 0,
+    },
+    {
+        "name": "FR",
+        "description": "Feature request",
+        "logo_props": {"color": "#8B5CF6"},
+        "is_default": False,
+        "level": 1,
+    },
+    {
+        "name": "FIXME",
+        "description": "Bug, defect, or broken behavior to fix",
+        "logo_props": {"color": "#EF4444"},
+        "is_default": False,
+        "level": 2,
+    },
+    {
+        "name": "CLEANUP",
+        "description": "Refactor, technical debt, or cleanup",
+        "logo_props": {"color": "#10B981"},
+        "is_default": False,
+        "level": 3,
+    },
+]
+
+
+def seed_project_issue_types(project, workspace, created_by=None):
+    """Ensure default work item types exist in the workspace and are linked to the project."""
+    created_links = []
+    for item in DEFAULT_ISSUE_TYPES:
+        issue_type = IssueType.objects.filter(
+            workspace=workspace,
+            name__iexact=item["name"],
+            deleted_at__isnull=True,
+        ).first()
+        if issue_type is None:
+            issue_type = IssueType.objects.create(
+                workspace=workspace,
+                name=item["name"],
+                description=item["description"],
+                logo_props=item["logo_props"],
+                is_default=item["is_default"],
+                is_active=True,
+                level=item["level"],
+                created_by=created_by,
+            )
+        link, _ = ProjectIssueType.objects.get_or_create(
+            project=project,
+            issue_type=issue_type,
+            deleted_at__isnull=True,
+            defaults={
+                "workspace": workspace,
+                "level": int(item["level"]),
+                "is_default": item["is_default"],
+                "created_by": created_by,
+            },
+        )
+        created_links.append(link)
+    return created_links
+
+
 class IssueType(BaseModel):
     workspace = models.ForeignKey("db.Workspace", related_name="issue_types", on_delete=models.CASCADE)
     name = models.CharField(max_length=255)

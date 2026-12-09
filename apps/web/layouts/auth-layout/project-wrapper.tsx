@@ -17,6 +17,7 @@ import {
   PROJECT_DETAILS,
   PROJECT_ME_INFORMATION,
   PROJECT_LABELS,
+  PROJECT_ISSUE_TYPES,
   PROJECT_MEMBERS,
   PROJECT_MEMBER_PREFERENCES,
   PROJECT_STATES,
@@ -29,6 +30,7 @@ import {
 // hooks
 import { useProjectEstimates } from "@/hooks/store/estimates";
 import { useCycle } from "@/hooks/store/use-cycle";
+import { useIssueType } from "@/hooks/store/use-issue-type";
 import { useLabel } from "@/hooks/store/use-label";
 import { useMember } from "@/hooks/store/use-member";
 import { useModule } from "@/hooks/store/use-module";
@@ -63,6 +65,7 @@ export const ProjectAuthWrapper = observer(function ProjectAuthWrapper(props: IP
   const { fetchProjectStates, fetchProjectIntakeState } = useProjectState();
   const { data: currentUserData } = useUser();
   const { fetchProjectLabels } = useLabel();
+  const { fetchProjectIssueTypes } = useIssueType();
   const { getProjectEstimates } = useProjectEstimates();
   // derived values
   const hasPermissionToCurrentProject = allowPermissions(
@@ -94,6 +97,11 @@ export const ProjectAuthWrapper = observer(function ProjectAuthWrapper(props: IP
   );
   // fetching project labels
   useSWR(PROJECT_LABELS(projectId, currentProjectRole), () => fetchProjectLabels(workspaceSlug, projectId), {
+    revalidateIfStale: false,
+    revalidateOnFocus: false,
+  });
+  // fetching project issue types
+  useSWR(PROJECT_ISSUE_TYPES(projectId, currentProjectRole), () => fetchProjectIssueTypes(workspaceSlug, projectId), {
     revalidateIfStale: false,
     revalidateOnFocus: false,
   });

@@ -18,6 +18,7 @@ import { EIssueCommentAccessSpecifier } from "@plane/types";
 import type { TCommentsOperations, TIssueComment } from "@plane/types";
 import { calculateTimeAgo, getFileURL, renderFormattedDate, renderFormattedTime } from "@plane/utils";
 // components
+import { SignatureBadge } from "@/components/common/signature-badge";
 import { LiteTextEditor } from "@/components/editor/lite-text";
 // local imports
 import { CommentReactions } from "../comment-reaction";
@@ -188,6 +189,11 @@ export const CommentCardDisplay = observer(function CommentCardDisplay(props: TC
             }}
             parentClassName="border-none"
           />
+        )}
+        {!isEditing && (comment.signature || (comment.signature_history && comment.signature_history.length > 0)) && (
+          <div className="mt-2 border-t border-subtle pt-1.5">
+            <SignatureBadge signature={comment.signature} signatureHistory={comment.signature_history} compact />
+          </div>
         )}
       </div>
     </ActivityCommentCard>

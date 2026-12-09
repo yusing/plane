@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "No archived work items yet",
-        "description": "Manually or through automation, you can archive work items that are completed or cancelled. Find them here once archived.",
+        "description": "Manually or through automation, you can archive work items in any state. Find them here once archived.",
         "primary_button": {
           "text": "Set automation"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "No archived work items yet",
-        "description": "Manually or through automation, you can archive work items that are completed or cancelled. Find them here once archived.",
+        "description": "Manually or through automation, you can archive work items in any state. Find them here once archived.",
         "primary_button": {
           "text": "Set automation"
         }

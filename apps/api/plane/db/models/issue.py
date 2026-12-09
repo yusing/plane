@@ -168,6 +168,7 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
         null=True,
         blank=True,
     )
+    signature = models.JSONField(null=True, blank=True)
 
     issue_objects = IssueManager()
 
@@ -179,6 +180,8 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
 
     def save(self, *args, **kwargs):
         self._ensure_default_state()
+        if self._state.adding:
+            self._ensure_default_type()
         kwargs = self._sync_completed_at(kwargs)
 
         if self._state.adding:
@@ -234,6 +237,33 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
 
             default_state = State.objects.filter(~models.Q(is_triage=True), project=self.project, default=True).first()
             self.state = default_state or State.objects.filter(~models.Q(is_triage=True), project=self.project).first()
+        except ImportError as e:
+            log_exception(e)
+
+    def _ensure_default_type(self):
+        """Assign the project's default work item type when none is set."""
+        if self.type_id is not None or not self.project_id:
+            return
+        try:
+            from plane.db.models import IssueType
+
+            default_type = (
+                IssueType.objects.filter(
+                    project_issue_types__project_id=self.project_id,
+                    project_issue_types__deleted_at__isnull=True,
+                    project_issue_types__is_default=True,
+                    is_active=True,
+                ).first()
+                or IssueType.objects.filter(
+                    project_issue_types__project_id=self.project_id,
+                    project_issue_types__deleted_at__isnull=True,
+                    is_active=True,
+                )
+                .order_by("project_issue_types__level", "level", "name")
+                .first()
+            )
+            if default_type is not None:
+                self.type = default_type
         except ImportError as e:
             log_exception(e)
 
@@ -436,6 +466,8 @@ class IssueActivity(ProjectBaseModel):
     old_identifier = models.UUIDField(null=True)
     new_identifier = models.UUIDField(null=True)
     epoch = models.FloatField(null=True)
+    diff = models.TextField(blank=True, null=True)
+    signature = models.JSONField(null=True, blank=True)
 
     class Meta:
         verbose_name = "Issue Activity"
@@ -475,6 +507,8 @@ class IssueComment(ChangeTrackerMixin, ProjectBaseModel):
     parent = models.ForeignKey(
         "self", on_delete=models.CASCADE, null=True, blank=True, related_name="parent_issue_comment"
     )
+    signature = models.JSONField(null=True, blank=True)
+    signature_history = models.JSONField(default=list, blank=True)
 
     TRACKED_FIELDS = ["comment_stripped", "comment_json", "comment_html"]
 

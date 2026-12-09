@@ -171,7 +171,7 @@
       "label": "Sibling work items"
     },
     "archive": {
-      "description": "Only completed or canceled work items can be archived",
+      "description": "Archive this work item to move it out of active views",
       "label": "Archive Work item",
       "confirm_message": "Are you sure you want to archive the work item? All your archived work items can be restored later.",
       "success": {

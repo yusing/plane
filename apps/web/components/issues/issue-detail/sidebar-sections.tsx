@@ -11,6 +11,7 @@ import {
   CreatedAtOutline,
   CyclesOutline,
   EstimateOutline,
+  HierarchyOutline,
   LabelsOutline,
   ModuleOutline,
   ParentOutline,
@@ -21,7 +22,9 @@ import { useTranslation } from "@plane/i18n";
 import { calculateTimeAgo, cn, renderFormattedDate } from "@plane/utils";
 // components
 import { SidebarPropertyListItem } from "@/components/common/layout/sidebar/property-list-item";
+import { SignatureBadge } from "@/components/common/signature-badge";
 import { EstimateSelect } from "@/components/dropdowns/estimate/estimate-select";
+import { IssueTypeSelect } from "@/components/dropdowns/issue-type/issue-type-select";
 import { IssueParentSelectRoot } from "@/components/issues/parent-select-root";
 // hooks
 import { useProjectEstimates } from "@/hooks/store/estimates";
@@ -111,6 +114,20 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
 
       <div className={cn("flex flex-col gap-5", { "opacity-60": disabled })}>
         <IssueDetailSidebarGroup label={t("common.details")}>
+          <SidebarPropertyListItem icon={HierarchyOutline} label="Type">
+            <IssueTypeSelect
+              testId="work-item-type-select"
+              value={issue.type_id}
+              onChange={(val) => issueOperations.update(workspaceSlug, projectId, issueId, { type_id: val })}
+              projectId={projectId}
+              disabled={disabled}
+              variant="select-ghost-md"
+              className="h-8"
+              placeholder={t("common.none")}
+              tooltip
+            />
+          </SidebarPropertyListItem>
+
           <SidebarPropertyListItem icon={ParentOutline} label={t("common.parent")}>
             <IssueParentSelectRoot
               className="w-full grow"
@@ -179,7 +196,7 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
         )}
       </div>
 
-      {auditRows.length > 0 && (
+      {(auditRows.length > 0 || issue.signature) && (
         <div className={cn("flex flex-col gap-1 py-6", { "opacity-60": disabled })}>
           {auditRows.map((row) => (
             <div key={row.key} className="flex items-center gap-2 rounded-sm py-1">
@@ -187,6 +204,11 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
               <span className="text-caption-md-regular text-placeholder">{row.text}</span>
             </div>
           ))}
+          {issue.signature && (
+            <div className="pt-1">
+              <SignatureBadge signature={issue.signature} compact />
+            </div>
+          )}
         </div>
       )}
     </div>

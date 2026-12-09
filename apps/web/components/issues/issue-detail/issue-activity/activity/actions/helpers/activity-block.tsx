@@ -11,6 +11,7 @@ import { ActivityTimelineItem, ActivityTimelineTimestamp } from "@plane/blocks/a
 import { renderFormattedTime, renderFormattedDate, calculateTimeAgo } from "@plane/utils";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { usePlatformOS } from "@/hooks/use-platform-os";
+import { SignatureBadge } from "@/components/common/signature-badge";
 // local imports
 import { IssueUser } from "../";
 import { IssueCreatorDisplay } from "./issue-creator";
@@ -54,6 +55,7 @@ export function IssueActivityBlockComponent(props: TIssueActivityBlockComponent)
       }
     >
       {children}
+      {activity.signature && <SignatureBadge signature={activity.signature} compact className="ml-1.5" />}
     </ActivityTimelineItem>
   );
 }

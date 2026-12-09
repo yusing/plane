@@ -11,6 +11,7 @@ import type { TIssueAttachment } from "./issue_attachment";
 import type { TIssueLink } from "./issue_link";
 import type { TIssueReaction, IIssuePublicReaction, IPublicVote } from "./issue_reaction";
 import type { TIssueRelationTypes } from "./issue_relation";
+import type { TAgentSignature } from "./issue_type";
 
 export enum EIssueLayoutTypes {
   LIST = "list",
@@ -63,6 +64,7 @@ export type TBaseIssue = {
   cycle_id: string | null;
   module_ids: string[] | null;
   type_id: string | null;
+  signature?: TAgentSignature | null;
 
   created_at: string;
   updated_at: string;

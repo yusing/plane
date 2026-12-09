@@ -28,7 +28,7 @@ export const STATE_GROUPS: {
   unstarted: {
     key: "unstarted",
     label: "Unstarted",
-    defaultStateName: "Todo",
+    defaultStateName: "Open",
     color: "#3f76ff",
   },
   started: {
@@ -46,12 +46,18 @@ export const STATE_GROUPS: {
   cancelled: {
     key: "cancelled",
     label: "Canceled",
-    defaultStateName: "Cancelled",
-    color: "#dc2626",
+    defaultStateName: "Obsolete",
+    color: "#9aa4bc",
   },
 };
 
-export const ARCHIVABLE_STATE_GROUPS = [STATE_GROUPS.completed.key, STATE_GROUPS.cancelled.key];
+export const ARCHIVABLE_STATE_GROUPS = [
+  STATE_GROUPS.backlog.key,
+  STATE_GROUPS.unstarted.key,
+  STATE_GROUPS.started.key,
+  STATE_GROUPS.completed.key,
+  STATE_GROUPS.cancelled.key,
+];
 export const COMPLETED_STATE_GROUPS = [STATE_GROUPS.completed.key];
 export const PENDING_STATE_GROUPS = [
   STATE_GROUPS.backlog.key,

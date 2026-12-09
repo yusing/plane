@@ -22,6 +22,7 @@ from plane.app.permissions import allow_permission, issue_hidden_from_guest, ROL
 from plane.db.models import IssueComment, ProjectMember, CommentReaction, Project, Issue
 from plane.bgtasks.issue_activities_task import issue_activity
 from plane.utils.host import base_host
+from plane.utils.signature import extract_signature, merge_signature_history
 from plane.bgtasks.webhook_task import model_activity
 from .relation import issue_in_project
 
@@ -117,9 +118,16 @@ class IssueCommentViewSet(BaseViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         data = {key: request.data[key] for key in COMMENT_WRITABLE_FIELDS if key in request.data}
+        signature = extract_signature(request)
         serializer = IssueCommentSerializer(data=data)
         if serializer.is_valid():
-            serializer.save(project_id=project_id, issue_id=issue_id, actor=request.user)
+            serializer.save(
+                project_id=project_id,
+                issue_id=issue_id,
+                actor=request.user,
+                signature=signature,
+                signature_history=merge_signature_history([], signature),
+            )
             issue_activity.delay(
                 type="comment.activity.created",
                 requested_data=json.dumps(serializer.data, cls=DjangoJSONEncoder),
@@ -130,6 +138,7 @@ class IssueCommentViewSet(BaseViewSet):
                 epoch=int(timezone.now().timestamp()),
                 notification=True,
                 origin=base_host(request=request, is_app=True),
+                signature=signature,
             )
             # Send the model activity
             model_activity.delay(
@@ -150,14 +159,18 @@ class IssueCommentViewSet(BaseViewSet):
             workspace__slug=slug, project_id=project_id, issue_id=issue_id, issue__project_id=project_id, pk=pk
         )
         data = {key: request.data[key] for key in COMMENT_WRITABLE_FIELDS if key in request.data}
+        signature = extract_signature(request)
         requested_data = json.dumps(data, cls=DjangoJSONEncoder)
         current_instance = json.dumps(IssueCommentSerializer(issue_comment).data, cls=DjangoJSONEncoder)
         serializer = IssueCommentSerializer(issue_comment, data=data, partial=True)
         if serializer.is_valid():
+            save_kwargs = {}
             if "comment_html" in data and data["comment_html"] != issue_comment.comment_html:
-                serializer.save(edited_at=timezone.now())
-            else:
-                serializer.save()
+                save_kwargs["edited_at"] = timezone.now()
+            if signature:
+                save_kwargs["signature"] = signature
+                save_kwargs["signature_history"] = merge_signature_history(issue_comment.signature_history, signature)
+            serializer.save(**save_kwargs)
             issue_activity.delay(
                 type="comment.activity.updated",
                 requested_data=requested_data,
@@ -168,6 +181,7 @@ class IssueCommentViewSet(BaseViewSet):
                 epoch=int(timezone.now().timestamp()),
                 notification=True,
                 origin=base_host(request=request, is_app=True),
+                signature=signature,
             )
             # Send the model activity
             model_activity.delay(

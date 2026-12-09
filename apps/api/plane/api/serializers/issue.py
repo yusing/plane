@@ -31,6 +31,7 @@ from plane.utils.content_validator import (
     validate_html_content,
     validate_binary_data,
 )
+from plane.utils.signature import normalize_signature
 
 from .base import BaseSerializer
 from .cycle import CycleLiteSerializer, CycleSerializer
@@ -66,6 +67,7 @@ class IssueSerializer(BaseSerializer):
     type_id = serializers.PrimaryKeyRelatedField(
         source="type", queryset=IssueType.objects.all(), required=False, allow_null=True
     )
+    signature = serializers.JSONField(required=False, allow_null=True)
 
     class Meta:
         model = Issue
@@ -179,6 +181,19 @@ class IssueSerializer(BaseSerializer):
         ):
             raise serializers.ValidationError("Estimate point is not valid please pass a valid estimate_point_id")
 
+        if data.get("type") is not None:
+            issue_type = data["type"]
+            if not IssueType.objects.filter(
+                pk=issue_type.id,
+                project_issue_types__project_id=self.context.get("project_id"),
+                project_issue_types__deleted_at__isnull=True,
+                is_active=True,
+            ).exists():
+                raise serializers.ValidationError("Type is not valid please pass a valid type_id")
+
+        if "signature" in data:
+            data["signature"] = normalize_signature(data.get("signature"))
+
         return data
 
     def create(self, validated_data):
@@ -193,8 +208,21 @@ class IssueSerializer(BaseSerializer):
 
         if not issue_type:
             # Get default issue type
-            issue_type = IssueType.objects.filter(project_issue_types__project_id=project_id, is_default=True).first()
-            issue_type = issue_type
+            issue_type = (
+                IssueType.objects.filter(
+                    project_issue_types__project_id=project_id,
+                    project_issue_types__deleted_at__isnull=True,
+                    project_issue_types__is_default=True,
+                    is_active=True,
+                ).first()
+                or IssueType.objects.filter(
+                    project_issue_types__project_id=project_id,
+                    project_issue_types__deleted_at__isnull=True,
+                    is_active=True,
+                )
+                .order_by("project_issue_types__level", "level", "name")
+                .first()
+            )
 
         issue = Issue.objects.create(**validated_data, project_id=project_id, type=issue_type)
 
@@ -737,6 +765,7 @@ class IssueCommentCreateSerializer(BaseSerializer):
             "access",
             "external_source",
             "external_id",
+            "signature",
         ]
         read_only_fields = [
             "id",

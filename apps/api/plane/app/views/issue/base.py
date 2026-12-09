@@ -61,6 +61,7 @@ from plane.db.models import (
     UserRecentVisit,
 )
 from plane.utils.filters import ComplexFilterBackend, IssueFilterSet
+from plane.utils.signature import extract_signature
 from plane.utils.global_paginator import paginate
 from plane.utils.grouper import (
     issue_group_values,
@@ -176,6 +177,8 @@ class IssueListEndpoint(BaseAPIView):
                 "id",
                 "name",
                 "state_id",
+                "type_id",
+                "signature",
                 "sort_order",
                 "completed_at",
                 "estimate_point",
@@ -415,7 +418,11 @@ class IssueViewSet(BaseViewSet):
         )
 
         if serializer.is_valid():
-            serializer.save()
+            signature = extract_signature(request)
+            if signature and not serializer.validated_data.get("signature"):
+                serializer.save(signature=signature)
+            else:
+                serializer.save()
 
             # Track the issue
             issue_activity.delay(
@@ -428,6 +435,7 @@ class IssueViewSet(BaseViewSet):
                 epoch=int(timezone.now().timestamp()),
                 notification=True,
                 origin=base_host(request=request, is_app=True),
+                signature=signature,
             )
             queryset = self.get_queryset()
             queryset = self.apply_annotations(queryset)
@@ -441,6 +449,8 @@ class IssueViewSet(BaseViewSet):
                     "id",
                     "name",
                     "state_id",
+                    "type_id",
+                    "signature",
                     "sort_order",
                     "completed_at",
                     "estimate_point",
@@ -679,6 +689,7 @@ class IssueViewSet(BaseViewSet):
 
         serializer = IssueCreateSerializer(issue, data=request.data, partial=True, context={"project_id": project_id})
         if serializer.is_valid():
+            signature = extract_signature(request)
             serializer.save()
             # Read-only fields are ignored on save, so they are not reported as changes either.
             accepted_data = writable_data(serializer, request.data)
@@ -696,6 +707,7 @@ class IssueViewSet(BaseViewSet):
                     epoch=int(timezone.now().timestamp()),
                     notification=True,
                     origin=base_host(request=request, is_app=True),
+                    signature=signature,
                 )
                 model_activity.delay(
                     model_name="issue",
@@ -874,6 +886,8 @@ class IssuePaginatedViewSet(BaseViewSet):
             "id",
             "name",
             "state_id",
+            "type_id",
+            "signature",
             "state__group",
             "sort_order",
             "completed_at",

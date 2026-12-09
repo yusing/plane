@@ -23,6 +23,7 @@ from plane.db.models import (
     Issue,
     IssueActivity,
     IssueComment,
+    IssueType,
     ProjectUserProperty,
     IssueAssignee,
     IssueSubscriber,
@@ -48,6 +49,7 @@ from plane.utils.content_validator import (
     validate_html_content,
     validate_binary_data,
 )
+from plane.utils.signature import normalize_signature
 
 
 class IssueFlatSerializer(BaseSerializer):
@@ -85,6 +87,10 @@ class IssueCreateSerializer(BaseSerializer):
     state_id = serializers.PrimaryKeyRelatedField(
         source="state", queryset=State.all_state_objects.all(), required=False, allow_null=True
     )
+    type_id = serializers.PrimaryKeyRelatedField(
+        source="type", queryset=IssueType.objects.all(), required=False, allow_null=True
+    )
+    signature = serializers.JSONField(required=False, allow_null=True)
     parent_id = serializers.PrimaryKeyRelatedField(
         source="parent", queryset=Issue.objects.all(), required=False, allow_null=True
     )
@@ -204,6 +210,20 @@ class IssueCreateSerializer(BaseSerializer):
             ).exists()
         ):
             raise serializers.ValidationError("Estimate point is not valid please pass a valid estimate_point_id")
+
+        if attrs.get("type") is not None:
+            issue_type = attrs["type"]
+            project_id = self.context.get("project_id")
+            if not IssueType.objects.filter(
+                pk=issue_type.id,
+                project_issue_types__project_id=project_id,
+                project_issue_types__deleted_at__isnull=True,
+                is_active=True,
+            ).exists():
+                raise serializers.ValidationError("Type is not valid please pass a valid type_id")
+
+        if "signature" in attrs:
+            attrs["signature"] = normalize_signature(attrs.get("signature"))
 
         return attrs
 
@@ -801,6 +821,8 @@ class IssueSerializer(DynamicBaseSerializer):
             "id",
             "name",
             "state_id",
+            "type_id",
+            "signature",
             "sort_order",
             "completed_at",
             "estimate_point",
@@ -858,6 +880,8 @@ class IssueListDetailSerializer(serializers.Serializer):
             "id": instance.id,
             "name": instance.name,
             "state_id": instance.state_id,
+            "type_id": instance.type_id,
+            "signature": instance.signature,
             "sort_order": instance.sort_order,
             "completed_at": instance.completed_at,
             "estimate_point": instance.estimate_point_id,

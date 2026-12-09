@@ -98,7 +98,7 @@ class Project(ChangeTrackerMixin, BaseModel):
     page_view = models.BooleanField(default=True)
     intake_view = models.BooleanField(default=False)
     is_time_tracking_enabled = models.BooleanField(default=False)
-    is_issue_type_enabled = models.BooleanField(default=False)
+    is_issue_type_enabled = models.BooleanField(default=True)
     guest_view_all_features = models.BooleanField(default=False)
     cover_image = models.TextField(blank=True, null=True)
     cover_image_asset = models.ForeignKey(
