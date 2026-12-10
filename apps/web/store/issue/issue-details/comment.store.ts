@@ -108,9 +108,9 @@ export class IssueCommentStore implements IIssueCommentStore {
 
     const commentIds = comments.map((comment) => comment.id);
     runInAction(() => {
-      update(this.comments, issueId, (_commentIds) => {
-        if (!_commentIds) return commentIds;
-        return uniq(concat(_commentIds, commentIds));
+      update(this.comments, issueId, (existingIds) => {
+        if (!existingIds) return commentIds;
+        return uniq(concat(existingIds, commentIds));
       });
       comments.forEach((comment) => {
         this.rootIssueDetail.commentReaction.applyCommentReactions(comment.id, comment?.comment_reactions || []);
@@ -159,6 +159,9 @@ export class IssueCommentStore implements IIssueCommentStore {
       );
 
       runInAction(() => {
+        set(this.commentMap, [commentId, "edit_attribution"], response.edit_attribution);
+        set(this.commentMap, [commentId, "creation_attribution"], response.creation_attribution);
+        set(this.commentMap, [commentId, "signature_history"], response.signature_history);
         set(this.commentMap, [commentId, "updated_at"], response.updated_at);
         set(this.commentMap, [commentId, "edited_at"], response.edited_at);
       });

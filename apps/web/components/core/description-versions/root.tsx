@@ -8,15 +8,14 @@ import { useCallback, useState } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
 // plane imports
-import type { TDescriptionVersionDetails, TDescriptionVersionsListResponse } from "@plane/types";
+import type { TActionAttribution, TDescriptionVersionDetails, TDescriptionVersionsListResponse } from "@plane/types";
 import { cn } from "@plane/utils";
 // local imports
 import { DescriptionVersionsDropdown } from "./dropdown";
 import { DescriptionVersionsModal } from "./modal";
 
 export type TDescriptionVersionEntityInformation = {
-  createdAt: Date;
-  createdByDisplayName: string;
+  bodyEdit?: TActionAttribution | null;
   id: string;
   isRestoreDisabled: boolean;
 };
@@ -41,22 +40,28 @@ export const DescriptionVersionsRoot = observer(function DescriptionVersionsRoot
   // derived values
   const entityId = entityInformation.id;
   // fetch versions list
-  const { data: versionsListResponse } = useSWR(
-    entityId ? `DESCRIPTION_VERSIONS_LIST_${entityId}` : null,
-    entityId ? () => fetchHandlers.listDescriptionVersions(entityId) : null
+  const {
+    data: versionsListResponse,
+    mutate: refreshVersions,
+    isValidating,
+    error,
+  } = useSWR(
+    entityId ? ["DESCRIPTION_VERSIONS_LIST", entityId] : null,
+    () => fetchHandlers.listDescriptionVersions(entityId),
+    { revalidateOnMount: false, revalidateOnFocus: false, revalidateOnReconnect: false }
   );
   // fetch active version details
-  const { data: activeVersionResponse } = useSWR(
-    entityId && activeVersionId ? `DESCRIPTION_VERSION_DETAILS_${activeVersionId}` : null,
-    entityId && activeVersionId ? () => fetchHandlers.retrieveDescriptionVersion(entityId, activeVersionId) : null
+  const { data: activeVersionResponse, isValidating: loadingVersion } = useSWR(
+    isModalOpen && activeVersionId ? `DESCRIPTION_VERSION_DETAILS_${activeVersionId}` : null,
+    activeVersionId ? () => fetchHandlers.retrieveDescriptionVersion(entityId, activeVersionId) : null,
+    { dedupingInterval: 0, revalidateOnFocus: false, revalidateOnReconnect: false }
   );
   const versions = Array.isArray(versionsListResponse?.results) ? versionsListResponse.results : undefined;
   const versionsCount = versions?.length ?? 0;
   const activeVersionDetails = versions?.find((version) => version.id === activeVersionId);
   const activeVersionIndex = versions?.findIndex((version) => version.id === activeVersionId);
-  const activeVersionDescription = activeVersionResponse
-    ? (activeVersionResponse.description_html ?? "<p></p>")
-    : undefined;
+  const activeVersionDescription =
+    !loadingVersion && activeVersionResponse ? (activeVersionResponse.description_html ?? "<p></p>") : undefined;
 
   const handleNavigation = useCallback(
     (direction: "prev" | "next") => {
@@ -75,12 +80,7 @@ export const DescriptionVersionsRoot = observer(function DescriptionVersionsRoot
       <DescriptionVersionsModal
         activeVersionDescription={activeVersionDescription}
         activeVersionDetails={activeVersionDetails}
-        handleClose={() => {
-          setIsModalOpen(false);
-          setTimeout(() => {
-            setActiveVersionId(null);
-          }, 300);
-        }}
+        handleClose={() => setIsModalOpen(false)}
         handleNavigation={handleNavigation}
         handleRestore={handleRestore}
         isNextDisabled={activeVersionIndex === versionsCount - 1}
@@ -92,7 +92,11 @@ export const DescriptionVersionsRoot = observer(function DescriptionVersionsRoot
       />
       <div className={cn(className)}>
         <DescriptionVersionsDropdown
-          disabled={versionsCount === 0}
+          loading={isValidating}
+          failed={!!error}
+          onOpen={() => {
+            void refreshVersions();
+          }}
           entityInformation={entityInformation}
           onVersionClick={(versionId) => {
             setIsModalOpen(true);

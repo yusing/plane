@@ -22,7 +22,7 @@ import { useTranslation } from "@plane/i18n";
 import { calculateTimeAgo, cn, renderFormattedDate } from "@plane/utils";
 // components
 import { SidebarPropertyListItem } from "@/components/common/layout/sidebar/property-list-item";
-import { SignatureBadge } from "@/components/common/signature-badge";
+import { ActionByline } from "@/components/common/action-byline";
 import { EstimateSelect } from "@/components/dropdowns/estimate/estimate-select";
 import { IssueTypeSelect } from "@/components/dropdowns/issue-type/issue-type-select";
 import { IssueParentSelectRoot } from "@/components/issues/parent-select-root";
@@ -77,8 +77,16 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
   const hasProjectStructureProperties = !!projectDetails?.cycle_view || !!projectDetails?.module_view;
 
   const auditRows = [
-    createdByName ? { key: "created_by", icon: UserOutline, text: `${t("common.created_by")} ${createdByName}` } : null,
-    formatAuditDate(issue.created_at)
+    issue.creation_attribution
+      ? {
+          key: "created_by",
+          icon: UserOutline,
+          text: <ActionByline label={t("common.created_by")} action={issue.creation_attribution} />,
+        }
+      : createdByName
+        ? { key: "created_by", icon: UserOutline, text: `${t("common.created_by")} ${createdByName}` }
+        : null,
+    !issue.creation_attribution && formatAuditDate(issue.created_at)
       ? {
           key: "created_on",
           icon: CreatedAtOutline,
@@ -196,7 +204,7 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
         )}
       </div>
 
-      {(auditRows.length > 0 || issue.signature) && (
+      {auditRows.length > 0 && (
         <div className={cn("flex flex-col gap-1 py-6", { "opacity-60": disabled })}>
           {auditRows.map((row) => (
             <div key={row.key} className="flex items-center gap-2 rounded-sm py-1">
@@ -204,11 +212,6 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
               <span className="text-caption-md-regular text-placeholder">{row.text}</span>
             </div>
           ))}
-          {issue.signature && (
-            <div className="pt-1">
-              <SignatureBadge signature={issue.signature} compact />
-            </div>
-          )}
         </div>
       )}
     </div>

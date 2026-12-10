@@ -46,16 +46,18 @@ export function IssueActivityBlockComponent(props: TIssueActivityBlockComponent)
         )
       }
       timestamp={
-        <ActivityTimelineTimestamp
-          tooltip={`${renderFormattedDate(activity.created_at)}, ${renderFormattedTime(activity.created_at)}`}
-          disableTooltip={isMobile}
-        >
-          {calculateTimeAgo(activity.created_at)}
-        </ActivityTimelineTimestamp>
+        <>
+          <SignatureBadge signature={activity.signature} compact />
+          <ActivityTimelineTimestamp
+            tooltip={`${renderFormattedDate(activity.created_at)}, ${renderFormattedTime(activity.created_at)}`}
+            disableTooltip={isMobile}
+          >
+            {calculateTimeAgo(activity.created_at)}
+          </ActivityTimelineTimestamp>
+        </>
       }
     >
       {children}
-      {activity.signature && <SignatureBadge signature={activity.signature} compact className="ml-1.5" />}
     </ActivityTimelineItem>
   );
 }

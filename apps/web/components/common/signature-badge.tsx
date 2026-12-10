@@ -4,13 +4,11 @@
  * See the LICENSE file for details.
  */
 
-import { useState } from "react";
 import type { TAgentSignature } from "@plane/types";
 import { cn } from "@plane/utils";
 
 type SignatureBadgeProps = {
   signature?: TAgentSignature | null;
-  signatureHistory?: TAgentSignature[];
   compact?: boolean;
   className?: string;
 };
@@ -39,60 +37,32 @@ function hasSignatureData(sig?: TAgentSignature | null): sig is TAgentSignature 
 }
 
 export function SignatureBadge(props: SignatureBadgeProps) {
-  const { signature, signatureHistory, compact = false, className } = props;
-  const [showHistory, setShowHistory] = useState(false);
+  const { signature: primary, compact = false, className } = props;
+  if (!hasSignatureData(primary)) return null;
 
-  const history = (signatureHistory ?? []).filter(hasSignatureData);
-  const primary = hasSignatureData(signature) ? signature : history[history.length - 1];
-
-  if (!primary) return null;
+  if (compact) {
+    return (
+      <span className={cn("text-tertiary", className)} title={formatSignatureTooltip(primary)}>
+        · {primary.harness || "Agent"}
+      </span>
+    );
+  }
 
   const modelLabel = formatModel(primary);
   const sessionLabel = shortSessionId(primary.session_id);
-  const extraCount = history.length > 1 ? history.length - 1 : 0;
 
   return (
-    <span className={cn("inline-flex flex-col gap-1 align-middle", className)}>
-      <span className="inline-flex flex-wrap items-center gap-1">
-        <span
-          title={formatSignatureTooltip(primary)}
-          className={cn(
-            "font-mono inline-flex items-center gap-1 rounded border border-subtle bg-layer-2 text-tertiary",
-            compact ? "px-1.5 py-0.5 text-[10px] leading-tight" : "px-2 py-0.5 text-[11px] leading-tight"
-          )}
-        >
-          {primary.harness && <span className="font-medium text-secondary">{primary.harness}</span>}
-          {primary.harness && modelLabel && <span className="text-placeholder">/</span>}
-          {modelLabel && <span>{modelLabel}</span>}
-          {sessionLabel && <span className="text-placeholder">#{sessionLabel}</span>}
-        </span>
-        {extraCount > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowHistory((prev) => !prev)}
-            className="font-mono rounded border border-subtle bg-layer-1 px-1.5 py-0.5 text-[10px] leading-tight text-tertiary hover:bg-layer-2 hover:text-secondary"
-            title="Toggle signature history"
-          >
-            {showHistory ? "hide history" : `+${extraCount} sig`}
-          </button>
-        )}
-      </span>
-      {showHistory && history.length > 1 && (
-        <span className="flex flex-col gap-0.5 pl-1">
-          {history.map((entry) => (
-            <span
-              key={`${entry.harness ?? ""}-${entry.session_id ?? ""}-${entry.model ?? ""}-${entry.signed_at ?? ""}`}
-              title={formatSignatureTooltip(entry)}
-              className="font-mono inline-flex w-fit items-center gap-1 rounded border border-subtle bg-layer-1 px-1.5 py-0.5 text-[10px] leading-tight text-tertiary"
-            >
-              {entry.harness && <span className="font-medium text-secondary">{entry.harness}</span>}
-              {entry.harness && formatModel(entry) && <span className="text-placeholder">/</span>}
-              {formatModel(entry) && <span>{formatModel(entry)}</span>}
-              {entry.session_id && <span className="text-placeholder">#{shortSessionId(entry.session_id)}</span>}
-            </span>
-          ))}
-        </span>
+    <span
+      title={formatSignatureTooltip(primary)}
+      className={cn(
+        "font-mono inline-flex items-center gap-1 rounded border border-subtle bg-layer-2 px-2 py-0.5 align-middle text-[11px] leading-tight text-tertiary",
+        className
       )}
+    >
+      {primary.harness && <span className="font-medium text-secondary">{primary.harness}</span>}
+      {primary.harness && modelLabel && <span className="text-placeholder">/</span>}
+      {modelLabel && <span>{modelLabel}</span>}
+      {sessionLabel && <span className="text-placeholder">#{sessionLabel}</span>}
     </span>
   );
 }

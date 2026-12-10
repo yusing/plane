@@ -4,7 +4,10 @@
  * See the LICENSE file for details.
  */
 
+import type { TActionAttribution } from "./issues/issue_type";
+
 export type TDescriptionVersion = {
+  attribution?: TActionAttribution | null;
   created_at: string;
   created_by: string | null;
   id: string;

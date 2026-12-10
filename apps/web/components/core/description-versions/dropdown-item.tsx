@@ -28,17 +28,19 @@ export const DescriptionVersionsDropdownItem = observer(function DescriptionVers
   // translation
   const { t } = useTranslation();
 
+  const name = version.attribution?.display_name || versionCreator?.display_name || t("common.deactivated_user");
+  const harness = version.attribution?.signature?.harness;
   return (
     <MenuItem
       icon={
         <Avatar
-          alt={versionCreator?.display_name ?? t("common.deactivated_user")}
-          fallback={(versionCreator?.display_name ?? t("common.deactivated_user"))?.[0]?.toUpperCase()}
+          alt={name}
+          fallback={name?.[0]?.toUpperCase()}
           size="2xs"
           src={getFileURL(versionCreator?.avatar_url ?? "")}
         />
       }
-      label={versionCreator?.display_name ?? t("common.deactivated_user")}
+      label={harness ? `${name} · ${harness}` : name}
       secondaryText={calculateTimeAgo(version.last_saved_at)}
       onClick={() => onClick(version.id)}
     />

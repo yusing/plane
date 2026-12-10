@@ -9,7 +9,7 @@ import type { EIssueCommentAccessSpecifier } from "../../enums";
 import type { TFileSignedURLResponse } from "../../file";
 import type { IUserLite } from "../../users";
 import type { IWorkspaceLite } from "../../workspace";
-import type { TAgentSignature } from "../issue_type";
+import type { TActionAttribution, TAgentSignature } from "../issue_type";
 import type {
   TIssueActivityWorkspaceDetail,
   TIssueActivityProjectDetail,
@@ -46,6 +46,8 @@ export type TIssueComment = {
   external_id: string | undefined;
   external_source: string | undefined;
   access: EIssueCommentAccessSpecifier;
+  creation_attribution?: TActionAttribution | null;
+  edit_attribution?: TActionAttribution | null;
   signature?: TAgentSignature | null;
   signature_history?: TAgentSignature[];
 };

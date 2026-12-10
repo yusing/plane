@@ -16,7 +16,8 @@ import { DescriptionVersionsRoot } from "@/components/core/description-versions"
 import { DescriptionInput } from "@/components/editor/rich-text/description-input";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
-import { useMember } from "@/hooks/store/use-member";
+import { useTranslation } from "@plane/i18n";
+import { ActionByline } from "@/components/common/action-byline";
 import { useUser } from "@/hooks/store/user";
 import useReloadConfirmations from "@/hooks/use-reload-confirmation";
 // plane web components
@@ -49,13 +50,13 @@ type Props = {
 export const PeekOverviewIssueDetails = observer(function PeekOverviewIssueDetails(props: Props) {
   const { editorRef, workspaceSlug, issueId, issueOperations, disabled, isArchived, isSubmitting, setIsSubmitting } =
     props;
+  const { t } = useTranslation();
   // store hooks
   const { data: currentUser } = useUser();
   const {
     issue: { getIssueById },
   } = useIssueDetail();
 
-  const { getUserDetails } = useMember();
   // reload confirmation
   const { setShowAlert } = useReloadConfirmations(isSubmitting === "submitting");
 
@@ -158,12 +159,11 @@ export const PeekOverviewIssueDetails = observer(function PeekOverviewIssueDetai
             className="mt-0 shrink-0"
           />
         )}
-        {!disabled && (
+        {!disabled ? (
           <DescriptionVersionsRoot
             className="shrink-0"
             entityInformation={{
-              createdAt: issue.created_at ? new Date(issue.created_at) : new Date(),
-              createdByDisplayName: getUserDetails(issue.created_by ?? "")?.display_name ?? "",
+              bodyEdit: issue.body_edit_attribution,
               id: issueId,
               isRestoreDisabled: disabled || isArchived,
             }}
@@ -186,7 +186,9 @@ export const PeekOverviewIssueDetails = observer(function PeekOverviewIssueDetai
             projectId={issue.project_id}
             workspaceSlug={workspaceSlug}
           />
-        )}
+        ) : issue.body_edit_attribution ? (
+          <ActionByline action={issue.body_edit_attribution} label={t("description_versions.last_edited_by")} />
+        ) : null}
       </div>
     </div>
   );

@@ -20,7 +20,7 @@ import { DescriptionInput } from "@/components/editor/rich-text/description-inpu
 import { IssueTypeSwitcher } from "@/components/issues/issue-type-switcher";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
-import { useMember } from "@/hooks/store/use-member";
+import { ActionByline } from "@/components/common/action-byline";
 import { useUser } from "@/hooks/store/user";
 import useReloadConfirmations from "@/hooks/use-reload-confirmation";
 import useSize from "@/hooks/use-window-size";
@@ -60,7 +60,6 @@ export const IssueMainContent = observer(function IssueMainContent(props: Props)
   const { t } = useTranslation();
   const windowSize = useSize();
   const { data: currentUser } = useUser();
-  const { getUserDetails } = useMember();
   const {
     issue: { getIssueById, getIsFetchingIssueDetails },
     peekIssue,
@@ -200,12 +199,11 @@ export const IssueMainContent = observer(function IssueMainContent(props: Props)
               disabled={isArchived}
             />
           )}
-          {isEditable && (
+          {isEditable ? (
             <DescriptionVersionsRoot
               className="shrink-0"
               entityInformation={{
-                createdAt: issue.created_at ? new Date(issue.created_at) : new Date(),
-                createdByDisplayName: getUserDetails(issue.created_by ?? "")?.display_name ?? "",
+                bodyEdit: issue.body_edit_attribution,
                 id: issueId,
                 isRestoreDisabled: !isEditable || isArchived,
               }}
@@ -219,7 +217,9 @@ export const IssueMainContent = observer(function IssueMainContent(props: Props)
               projectId={projectId}
               workspaceSlug={workspaceSlug}
             />
-          )}
+          ) : issue.body_edit_attribution ? (
+            <ActionByline action={issue.body_edit_attribution} label={t("description_versions.last_edited_by")} />
+          ) : null}
         </div>
       </div>
 

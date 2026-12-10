@@ -581,6 +581,15 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
 
       // call API to update the issue
       await this.issueService.patchIssue(workspaceSlug, projectId, issueId, data);
+      if (data.description_html !== undefined) {
+        // PATCH returns no content. Read the saved action instead of deriving it from the current user.
+        const saved = await this.issueService.retrieve(workspaceSlug, projectId, issueId).catch(() => undefined);
+        if (this.rootIssueStore.issues.getIssueById(issueId)?.description_html === data.description_html) {
+          runInAction(() =>
+            set(this.rootIssueStore.issues.issuesMap, [issueId, "body_edit_attribution"], saved?.body_edit_attribution)
+          );
+        }
+      }
 
       // call fetch Parent Stats
       this.fetchParentStats(workspaceSlug, projectId);

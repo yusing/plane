@@ -28,6 +28,7 @@ import type { TDescriptionVersion } from "@plane/types";
 import { Loader } from "@plane/blocks/skeleton";
 import { calculateTimeAgo, cn, getFileURL } from "@plane/utils";
 // components
+import { SignatureBadge } from "@/components/common/signature-badge";
 import { RichTextEditor } from "@/components/editor/rich-text";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
@@ -113,7 +114,11 @@ export const DescriptionVersionsModal = observer(function DescriptionVersionsMod
                     src={getFileURL(versionCreator?.avatar_url ?? "")}
                   />
                 </span>
+                {activeVersionDetails?.attribution?.display_name ||
+                  versionCreator?.display_name ||
+                  t("common.deactivated_user")}
               </p>
+              <SignatureBadge signature={activeVersionDetails?.attribution?.signature} />
               <p className="flex-shrink-0 text-secondary">
                 {calculateTimeAgo(activeVersionDetails?.last_saved_at ?? "")}
               </p>

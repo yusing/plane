@@ -11,7 +11,7 @@ import { observer } from "mobx-react";
 import type { EditorRefApi } from "@plane/editor";
 import { setToast } from "@plane/blocks/toast";
 import type { TIssue, TNameDescriptionLoader } from "@plane/types";
-import { EFileAssetType, EInboxIssueSource, EInboxIssueStatus } from "@plane/types";
+import { EFileAssetType, EInboxIssueStatus } from "@plane/types";
 // components
 import { DescriptionVersionsRoot } from "@/components/core/description-versions";
 import { DescriptionInput } from "@/components/editor/rich-text/description-input";
@@ -23,7 +23,8 @@ import { IssueReaction } from "@/components/issues/issue-detail/reactions";
 import { IssueTitleInput } from "@/components/issues/title-input";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
-import { useMember } from "@/hooks/store/use-member";
+import { useTranslation } from "@plane/i18n";
+import { ActionByline } from "@/components/common/action-byline";
 import { useProjectInbox } from "@/hooks/store/use-project-inbox";
 import { useUser } from "@/hooks/store/user";
 import useReloadConfirmations from "@/hooks/use-reload-confirmation";
@@ -49,9 +50,9 @@ export const InboxIssueMainContent = observer(function InboxIssueMainContent(pro
   const { workspaceSlug, projectId, inboxIssue, isEditable, isSubmitting, setIsSubmitting } = props;
   // refs
   const editorRef = useRef<EditorRefApi>(null);
+  const { t } = useTranslation();
   // store hooks
   const { data: currentUser } = useUser();
-  const { getUserDetails } = useMember();
   const { loader } = useProjectInbox();
   const { removeIssue, archiveIssue } = useIssueDetail();
   // reload confirmation
@@ -173,15 +174,11 @@ export const InboxIssueMainContent = observer(function InboxIssueMainContent(pro
               currentUser={currentUser}
             />
           )}
-          {isEditable && (
+          {isEditable ? (
             <DescriptionVersionsRoot
               className="flex-shrink-0"
               entityInformation={{
-                createdAt: issue.created_at ? new Date(issue.created_at) : new Date(),
-                createdByDisplayName:
-                  inboxIssue.source === EInboxIssueSource.FORMS
-                    ? "Intake Form user"
-                    : (getUserDetails(issue.created_by ?? "")?.display_name ?? ""),
+                bodyEdit: issue.body_edit_attribution,
                 id: issue.id,
                 isRestoreDisabled: !isEditable,
               }}
@@ -195,7 +192,9 @@ export const InboxIssueMainContent = observer(function InboxIssueMainContent(pro
               projectId={projectId}
               workspaceSlug={workspaceSlug}
             />
-          )}
+          ) : issue.body_edit_attribution ? (
+            <ActionByline action={issue.body_edit_attribution} label={t("description_versions.last_edited_by")} />
+          ) : null}
         </div>
       </div>
 

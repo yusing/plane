@@ -10,44 +10,38 @@ import { Menu, MenuContent, MenuGroup, MenuLabel, MenuTrigger } from "@makeplane
 import { ChevronDownOutline, HistoryOutline } from "@makeplane/propel/icons";
 import { useTranslation } from "@plane/i18n";
 import type { TDescriptionVersion } from "@plane/types";
-import { calculateTimeAgo, cn } from "@plane/utils";
+import { Loader } from "@plane/blocks/skeleton";
 // hooks
-import { useMember } from "@/hooks/store/use-member";
+import { ActionByline } from "@/components/common/action-byline";
 // local imports
 import { DescriptionVersionsDropdownItem } from "./dropdown-item";
 import type { TDescriptionVersionEntityInformation } from "./root";
 
 type Props = {
-  disabled: boolean;
+  loading: boolean;
+  failed: boolean;
+  onOpen: () => void;
   entityInformation: TDescriptionVersionEntityInformation;
   onVersionClick: (versionId: string) => void;
   versions: TDescriptionVersion[] | undefined;
 };
 
 export const DescriptionVersionsDropdown = observer(function DescriptionVersionsDropdown(props: Props) {
-  const { disabled, entityInformation, onVersionClick, versions } = props;
-  // store hooks
-  const { getUserDetails } = useMember();
-  // derived values
-  const latestVersion = versions?.[0];
-  const lastUpdatedAt = latestVersion?.created_at ?? entityInformation.createdAt;
-  const lastUpdatedByUserDisplayName = latestVersion?.owned_by
-    ? getUserDetails(latestVersion?.owned_by)?.display_name
-    : entityInformation.createdByDisplayName;
+  const { loading, failed, onOpen, entityInformation, onVersionClick, versions } = props;
   // translation
   const { t } = useTranslation();
 
   return (
-    <Menu>
+    <Menu
+      onOpenChange={(open) => {
+        if (open) onOpen();
+      }}
+    >
       <MenuTrigger
-        disabled={disabled}
         render={
           <button
             type="button"
-            className={cn(
-              "flex h-7 items-center justify-between gap-1.5 rounded-md bg-layer-transparent px-2 text-body-sm-regular whitespace-nowrap text-primary transition-colors outline-none",
-              disabled ? "cursor-not-allowed text-disabled" : "cursor-pointer hover:bg-layer-transparent-hover"
-            )}
+            className="flex h-7 cursor-pointer items-center justify-between gap-1.5 rounded-md bg-layer-transparent px-2 text-body-sm-regular whitespace-nowrap text-primary transition-colors outline-none hover:bg-layer-transparent-hover"
           />
         }
       >
@@ -55,20 +49,30 @@ export const DescriptionVersionsDropdown = observer(function DescriptionVersions
           <span className="grid size-4 flex-shrink-0 place-items-center">
             <HistoryOutline className="size-3.5" />
           </span>
-          <p className="text-caption-sm-regular">
-            {t("description_versions.last_edited_by")}{" "}
-            <span className="font-medium">{lastUpdatedByUserDisplayName ?? t("common.deactivated_user")}</span>{" "}
-            {calculateTimeAgo(lastUpdatedAt)}
-          </p>
+          {entityInformation.bodyEdit ? (
+            <ActionByline label={t("description_versions.last_edited_by")} action={entityInformation.bodyEdit} />
+          ) : (
+            <span className="text-caption-sm-regular">{t("page_navigation_pane.tabs.info.version_history.label")}</span>
+          )}
         </div>
-        {!disabled && <ChevronDownOutline className="size-4 flex-shrink-0" />}
+        <ChevronDownOutline className="size-4 flex-shrink-0" />
       </MenuTrigger>
       <MenuContent side="bottom" align="end">
         <MenuGroup>
-          <MenuLabel>{t("description_versions.previously_edited_by")}</MenuLabel>
-          {versions?.map((version) => (
-            <DescriptionVersionsDropdownItem key={version.id} onClick={onVersionClick} version={version} />
-          ))}
+          {loading ? (
+            <Loader.Item width="120px" height="16px" />
+          ) : failed ? (
+            <MenuLabel>{t("something_went_wrong")}</MenuLabel>
+          ) : versions?.length ? (
+            <>
+              <MenuLabel>{t("description_versions.previously_edited_by")}</MenuLabel>
+              {versions.map((version) => (
+                <DescriptionVersionsDropdownItem key={version.id} onClick={onVersionClick} version={version} />
+              ))}
+            </>
+          ) : (
+            <MenuLabel>{t("activity_empty_state.no_history")}</MenuLabel>
+          )}
         </MenuGroup>
       </MenuContent>
     </Menu>

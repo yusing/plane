@@ -225,7 +225,16 @@ export class InboxIssueStore implements IInboxIssueStore {
         const issueKey = key as keyof TIssue;
         set(this.issue, issueKey, issue[issueKey]);
       });
-      await this.inboxIssueService.updateIssue(this.workspaceSlug, this.projectId, this.issue.id, issue);
+      const updated = await this.inboxIssueService.updateIssue(
+        this.workspaceSlug,
+        this.projectId,
+        this.issue.id,
+        issue
+      );
+      if (issue.description_html !== undefined)
+        runInAction(() => {
+          this.issue.body_edit_attribution = updated?.issue?.body_edit_attribution;
+        });
       // fetching activity
       this.fetchIssueActivity();
     } catch {

@@ -12,6 +12,13 @@ export type TAgentSignature = {
   signed_at?: string;
 };
 
+export type TActionAttribution = {
+  actor_id: string | null;
+  display_name: string | null;
+  at: string;
+  signature: TAgentSignature | null;
+};
+
 export type TIssueType = {
   id: string;
   name: string;

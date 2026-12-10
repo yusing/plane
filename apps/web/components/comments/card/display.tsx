@@ -18,6 +18,8 @@ import { EIssueCommentAccessSpecifier } from "@plane/types";
 import type { TCommentsOperations, TIssueComment } from "@plane/types";
 import { calculateTimeAgo, getFileURL, renderFormattedDate, renderFormattedTime } from "@plane/utils";
 // components
+import { useTranslation } from "@plane/i18n";
+import { ActionByline } from "@/components/common/action-byline";
 import { SignatureBadge } from "@/components/common/signature-badge";
 import { LiteTextEditor } from "@/components/editor/lite-text";
 // local imports
@@ -68,9 +70,20 @@ export const CommentCardDisplay = observer(function CommentCardDisplay(props: TC
   const { getUserDetails } = useMember();
   // derived values
   const userDetails = getUserDetails(comment?.actor);
-  const displayName = comment?.actor_detail?.is_bot
-    ? comment?.actor_detail?.first_name + `Bot`
-    : (userDetails?.display_name ?? comment?.actor_detail?.display_name);
+  const { t } = useTranslation();
+  const created = comment.creation_attribution;
+  const edited = comment.edit_attribution;
+  const signatureHistory = comment.signature_history?.length
+    ? comment.signature_history
+    : comment.signature
+      ? [comment.signature]
+      : [];
+  const createdAt = created?.at ?? comment.created_at;
+  const displayName =
+    created?.display_name ||
+    (comment?.actor_detail?.is_bot
+      ? comment?.actor_detail?.first_name + `Bot`
+      : (userDetails?.display_name ?? comment?.actor_detail?.display_name ?? created?.actor_id ?? comment.actor));
   const avatarUrl = userDetails?.avatar_url ?? comment?.actor_detail?.avatar_url;
 
   const userReactions = activityOperations.userReactions(comment.id);
@@ -136,12 +149,24 @@ export const CommentCardDisplay = observer(function CommentCardDisplay(props: TC
             ) : undefined
           }
           timestamp={
-            <ActivityTimelineTimestamp
-              tooltip={`${renderFormattedDate(comment.created_at)} at ${renderFormattedTime(comment.created_at)}`}
-            >
-              {calculateTimeAgo(comment.created_at)}
-              {comment.edited_at && " (edited)"}
-            </ActivityTimelineTimestamp>
+            <>
+              <SignatureBadge signature={created?.signature} compact />
+              <ActivityTimelineTimestamp
+                tooltip={`${renderFormattedDate(createdAt)} at ${renderFormattedTime(createdAt)}`}
+              >
+                {calculateTimeAgo(createdAt)}
+              </ActivityTimelineTimestamp>
+              {edited ? (
+                <ActionByline label={t("description_versions.last_edited_by")} action={edited} />
+              ) : comment.edited_at ? (
+                <span className="text-caption-sm-regular text-tertiary">
+                  Edited{" "}
+                  <time dateTime={comment.edited_at} title={comment.edited_at}>
+                    {calculateTimeAgo(comment.edited_at)}
+                  </time>
+                </span>
+              ) : null}
+            </>
           }
           actions={
             !disabled ? (
@@ -190,10 +215,18 @@ export const CommentCardDisplay = observer(function CommentCardDisplay(props: TC
             parentClassName="border-none"
           />
         )}
-        {!isEditing && (comment.signature || (comment.signature_history && comment.signature_history.length > 0)) && (
-          <div className="mt-2 border-t border-subtle pt-1.5">
-            <SignatureBadge signature={comment.signature} signatureHistory={comment.signature_history} compact />
-          </div>
+        {!isEditing && signatureHistory.length > 0 && (
+          <details className="mt-2 text-caption-sm-regular text-tertiary">
+            <summary>Signature history</summary>
+            <div className="flex flex-wrap gap-1">
+              {signatureHistory.map((signature) => (
+                <SignatureBadge
+                  key={`${signature.harness}-${signature.session_id}-${signature.model}-${signature.signed_at}`}
+                  signature={signature}
+                />
+              ))}
+            </div>
+          </details>
         )}
       </div>
     </ActivityCommentCard>
