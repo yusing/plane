@@ -171,7 +171,7 @@
       "label": "형제 작업 항목"
     },
     "archive": {
-      "description": "완료되거나 취소된 작업 항목만 아카이브할 수 있습니다",
+      "description": "이 작업 항목을 아카이브하면 활성 보기에서 제외됩니다.",
       "label": "작업 항목 아카이브",
       "confirm_message": "작업 항목을 아카이브하시겠습니까? 모든 아카이브된 작업 항목은 나중에 복원할 수 있습니다.",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "작업 항목을 아카이브할 수 없습니다",
-        "message": "완료됨 또는 취소됨 상태 그룹에 속한 작업 항목만 아카이브할 수 있습니다."
-      },
       "invalid_issue_start_date": {
         "title": "작업 항목을 업데이트할 수 없습니다",
         "message": "선택한 시작 날짜가 일부 작업 항목의 마감일을 초과합니다. 시작 날짜가 마감일 이전인지 확인하세요."

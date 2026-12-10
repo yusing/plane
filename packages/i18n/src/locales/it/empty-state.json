@@ -113,7 +113,7 @@
     },
     "archive_work_items": {
       "title": "Nessun elemento di lavoro archiviato ancora",
-      "description": "Manualmente o tramite automazione, puoi archiviare elementi di lavoro completati o annullati. Trovali qui una volta archiviati.",
+      "description": "Gli elementi di lavoro archiviati vengono visualizzati qui.",
       "cta_primary": "Imposta automazione"
     },
     "archive_cycles": {

@@ -113,7 +113,7 @@
     },
     "archive_work_items": {
       "title": "Noch keine archivierten Arbeitselemente",
-      "description": "Manuell oder durch Automatisierung können Sie abgeschlossene oder stornierte Arbeitselemente archivieren. Finden Sie sie hier, sobald sie archiviert sind.",
+      "description": "Archivierte Arbeitselemente werden hier angezeigt.",
       "cta_primary": "Automatisierung einrichten"
     },
     "archive_cycles": {

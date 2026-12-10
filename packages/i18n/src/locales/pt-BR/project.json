@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "Ainda não há itens de trabalho arquivados",
-        "description": "Manualmente ou através de automação, você pode arquivar itens de trabalho concluídos ou cancelados. Encontre-os aqui depois de arquivados.",
+        "description": "Os itens de trabalho arquivados aparecem aqui.",
         "primary_button": {
           "text": "Definir automação"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "Nenhum item de trabalho arquivado ainda",
-        "description": "Manualmente ou por meio de automação, você pode arquivar itens de trabalho que foram concluídos ou cancelados. Encontre-os aqui quando forem arquivados.",
+        "description": "Os itens de trabalho arquivados aparecem aqui.",
         "primary_button": {
           "text": "Definir automação"
         }

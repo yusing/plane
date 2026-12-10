@@ -113,7 +113,7 @@
     },
     "archive_work_items": {
       "title": "Chưa có mục công việc được lưu trữ",
-      "description": "Thủ công hoặc thông qua tự động hóa, bạn có thể lưu trữ các mục công việc đã hoàn thành hoặc bị hủy. Tìm chúng ở đây sau khi lưu trữ.",
+      "description": "Các mục công việc đã lưu trữ sẽ xuất hiện tại đây.",
       "cta_primary": "Thiết lập tự động hóa"
     },
     "archive_cycles": {

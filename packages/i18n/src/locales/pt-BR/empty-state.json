@@ -113,7 +113,7 @@
     },
     "archive_work_items": {
       "title": "Ainda não há itens de trabalho arquivados",
-      "description": "Manualmente ou por meio de automação, você pode arquivar itens de trabalho concluídos ou cancelados. Encontre-os aqui uma vez arquivados.",
+      "description": "Os itens de trabalho arquivados aparecem aqui.",
       "cta_primary": "Configurar automação"
     },
     "archive_cycles": {

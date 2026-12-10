@@ -113,7 +113,7 @@
     },
     "archive_work_items": {
       "title": "Nog geen gearchiveerde werkitems",
-      "description": "Handmatig of via automatisering kun je werkitems archiveren die zijn voltooid of geannuleerd. Vind ze hier zodra ze gearchiveerd zijn.",
+      "description": "Gearchiveerde werkitems worden hier weergegeven.",
       "cta_primary": "Automatisering instellen"
     },
     "archive_cycles": {

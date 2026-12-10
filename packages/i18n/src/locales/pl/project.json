@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "Brak zarchiwizowanych elementów pracy",
-        "description": "Ręcznie lub przez automatyzację możesz archiwizować elementy pracy, które są ukończone lub anulowane. Znajdziesz je tutaj po zarchiwizowaniu.",
+        "description": "Tutaj pojawiają się zarchiwizowane elementy pracy.",
         "primary_button": {
           "text": "Ustaw automatyzację"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "Brak zarchiwizowanych elementów",
-        "description": "Archiwizuj elementy ukończone lub anulowane. Skonfiguruj automatyzację.",
+        "description": "Tutaj pojawiają się zarchiwizowane elementy pracy.",
         "primary_button": {
           "text": "Skonfiguruj automatyzację"
         }

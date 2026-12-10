@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "Chưa có mục công việc đã lưu trữ",
-        "description": "Thủ công hoặc thông qua tự động hóa, bạn có thể lưu trữ mục công việc đã hoàn thành hoặc đã hủy. Tìm chúng ở đây sau khi lưu trữ.",
+        "description": "Các mục công việc đã lưu trữ sẽ xuất hiện tại đây.",
         "primary_button": {
           "text": "Thiết lập tự động hóa"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "Chưa có mục công việc đã lưu trữ",
-        "description": "Thông qua phương thức thủ công hoặc tự động, bạn có thể lưu trữ mục công việc đã hoàn thành hoặc đã hủy. Bạn có thể tìm thấy chúng ở đây sau khi lưu trữ.",
+        "description": "Các mục công việc đã lưu trữ sẽ xuất hiện tại đây.",
         "primary_button": {
           "text": "Thiết lập tự động hóa"
         }

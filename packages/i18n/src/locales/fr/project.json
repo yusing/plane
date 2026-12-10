@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "Aucun élément de travail archivé pour le moment",
-        "description": "Manuellement ou par automatisation, vous pouvez archiver les éléments de travail terminés ou annulés. Retrouvez-les ici une fois archivés.",
+        "description": "Les éléments de travail archivés apparaissent ici.",
         "primary_button": {
           "text": "Configurer l’automatisation"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "Aucun élément de travail archivé pour le moment",
-        "description": "Manuellement ou par automatisation, vous pouvez archiver les éléments de travail terminés ou annulés. Retrouvez-les ici une fois archivés.",
+        "description": "Les éléments de travail archivés apparaissent ici.",
         "primary_button": {
           "text": "Configurer l’automatisation"
         }

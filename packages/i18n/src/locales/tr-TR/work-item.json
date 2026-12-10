@@ -171,7 +171,7 @@
       "label": "Kardeş iş öğeleri"
     },
     "archive": {
-      "description": "Yalnızca tamamlanmış veya iptal edilmiş\niş öğeleri arşivlenebilir",
+      "description": "Bu iş öğesini etkin görünümlerden kaldırmak için arşivleyin.",
       "label": "İş Öğesini Arşivle",
       "confirm_message": "Bu iş öğesini arşivlemek istediğinizden emin misiniz? Arşivlenen tüm iş öğelerinizi daha sonra geri yükleyebilirsiniz.",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "İş öğeleri arşivlenemiyor",
-        "message": "Yalnızca Tamamlanmış veya İptal Edilmiş durum gruplarına ait iş öğeleri arşivlenebilir."
-      },
       "invalid_issue_start_date": {
         "title": "İş öğeleri güncellenemiyor",
         "message": "Seçilen başlangıç tarihi bazı iş öğeleri için bitiş tarihinden sonra geliyor. Başlangıç tarihinin bitiş tarihinden önce olduğundan emin olun."

@@ -113,7 +113,7 @@
     },
     "archive_work_items": {
       "title": "Jeszcze brak zarchiwizowanych elementów roboczych",
-      "description": "Ręcznie lub za pomocą automatyzacji możesz archiwizować ukończone lub anulowane elementy robocze. Znajdź je tutaj po zarchiwizowaniu.",
+      "description": "Tutaj pojawiają się zarchiwizowane elementy pracy.",
       "cta_primary": "Ustaw automatyzację"
     },
     "archive_cycles": {

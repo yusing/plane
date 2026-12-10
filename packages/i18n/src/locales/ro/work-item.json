@@ -171,7 +171,7 @@
       "label": "Activități înrudite"
     },
     "archive": {
-      "description": "Doar activitățile finalizate sau anulate\npot fi arhivate",
+      "description": "Arhivați această activitate pentru a o elimina din vizualizările active.",
       "label": "Arhivează activitatea",
       "confirm_message": "Ești sigur că vrei să arhivezi această activitate? Toate activitățile arhivate pot fi restaurate ulterior.",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "Imposibil de arhivat elementele de lucru",
-        "message": "Doar elementele de lucru aparținând grupelor de stare Finalizate sau Anulate pot fi arhivate."
-      },
       "invalid_issue_start_date": {
         "title": "Imposibil de actualizat elementele de lucru",
         "message": "Data de început selectată succede data scadentă pentru unele elemente de lucru. Asigură-te că data de început este înainte de data scadentă."

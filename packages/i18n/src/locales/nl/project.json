@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "Nog geen gearchiveerde werkitems",
-        "description": "Handmatig of via automatisering kun je werkitems archiveren die voltooid of geannuleerd zijn. Vind ze hier terug zodra ze gearchiveerd zijn.",
+        "description": "Gearchiveerde werkitems worden hier weergegeven.",
         "primary_button": {
           "text": "Automatisering instellen"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "Nog geen gearchiveerde werkitems",
-        "description": "Handmatig of via automatisering kun je werkitems archiveren die voltooid of geannuleerd zijn. Vind ze hier terug zodra ze gearchiveerd zijn.",
+        "description": "Gearchiveerde werkitems worden hier weergegeven.",
         "primary_button": {
           "text": "Automatisering instellen"
         }

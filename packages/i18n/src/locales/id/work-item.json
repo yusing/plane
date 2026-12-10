@@ -171,7 +171,7 @@
       "label": "Item kerja sejawat"
     },
     "archive": {
-      "description": "Hanya item kerja yang selesai atau dibatalkan\n yang dapat diarsipkan",
+      "description": "Arsipkan item kerja ini untuk menghapusnya dari tampilan aktif.",
       "label": "Arsip Item kerja",
       "confirm_message": "Apakah Anda yakin ingin mengarsipkan item kerja ini? Semua item kerja yang diarsipkan dapat dipulihkan nanti.",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "Tidak dapat mengarsipkan item kerja",
-        "message": "Hanya item kerja yang termasuk dalam kelompok status Selesai atau Dibatalkan yang dapat diarsipkan."
-      },
       "invalid_issue_start_date": {
         "title": "Tidak dapat memperbarui item kerja",
         "message": "Tanggal mulai yang dipilih melebihi tanggal jatuh tempo untuk beberapa item kerja. Pastikan tanggal mulai sebelum tanggal jatuh tempo."

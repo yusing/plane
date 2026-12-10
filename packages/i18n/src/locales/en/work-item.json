@@ -171,7 +171,7 @@
       "label": "Sibling work items"
     },
     "archive": {
-      "description": "Archive this work item to move it out of active views",
+      "description": "Archive this work item to move it out of active views.",
       "label": "Archive Work item",
       "confirm_message": "Are you sure you want to archive the work item? All your archived work items can be restored later.",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "Unable to archive work items",
-        "message": "Only work items belonging to Completed or Canceled state groups can be archived."
-      },
       "invalid_issue_start_date": {
         "title": "Unable to update work items",
         "message": "Start date selected succeeds the due date for some work items. Ensure start date to be before the due date."

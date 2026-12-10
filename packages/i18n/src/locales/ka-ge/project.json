@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "No archived work items yet",
-        "description": "Manually or through automation, you can archive work items that are completed or cancelled. Find them here once archived.",
+        "description": "დაარქივებული სამუშაო ელემენტები აქ გამოჩნდება.",
         "primary_button": {
           "text": "Set automation"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "ჯერ დაარქივებული სამუშაო ელემენტები არ არის",
-        "description": "ხელით ან ავტომატიზაციის მეშვეობით, შეგიძლიათ დაარქივოთ დასრულებული ან გაუქმებული სამუშაო ელემენტები. იპოვეთ ისინი აქ ერთხელ დაარქივების შემდეგ.",
+        "description": "დაარქივებული სამუშაო ელემენტები აქ გამოჩნდება.",
         "primary_button": {
           "text": "ავტომატიზაციის დაყენება"
         }

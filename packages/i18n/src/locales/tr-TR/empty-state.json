@@ -113,7 +113,7 @@
     },
     "archive_work_items": {
       "title": "Henüz arşivlenmiş iş öğesi yok",
-      "description": "Manuel veya otomasyon yoluyla tamamlanmış veya iptal edilmiş iş öğelerini arşivleyebilirsiniz. Arşivlendikten sonra burada bulun.",
+      "description": "Arşivlenen iş öğeleri burada görünür.",
       "cta_primary": "Otomasyonu ayarla"
     },
     "archive_cycles": {

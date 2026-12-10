@@ -171,7 +171,7 @@
       "label": "同级工作项"
     },
     "archive": {
-      "description": "只有已完成或已取消的\n工作项可以归档",
+      "description": "归档此工作项后，它将不再显示在活动视图中。",
       "label": "归档工作项",
       "confirm_message": "您确定要归档此工作项吗？所有已归档的工作项稍后可以恢复。",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "无法归档工作项",
-        "message": "只有属于已完成或已取消状态组的工作项才能被归档。"
-      },
       "invalid_issue_start_date": {
         "title": "无法更新工作项",
         "message": "所选开始日期晚于某些工作项的截止日期。请确保开始日期在截止日期之前。"

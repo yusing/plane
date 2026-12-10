@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "Noch keine archivierten Arbeitselemente",
-        "description": "Manuell oder durch Automatisierung können Sie abgeschlossene oder abgebrochene Arbeitselemente archivieren. Finden Sie sie hier, sobald sie archiviert sind.",
+        "description": "Archivierte Arbeitselemente werden hier angezeigt.",
         "primary_button": {
           "text": "Automatisierung einrichten"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "Keine archivierten Elemente",
-        "description": "Archivieren Sie abgeschlossene oder abgebrochene Elemente. Richten Sie Automatisierungen ein.",
+        "description": "Archivierte Arbeitselemente werden hier angezeigt.",
         "primary_button": {
           "text": "Automatisierung einrichten"
         }

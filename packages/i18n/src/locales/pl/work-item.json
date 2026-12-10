@@ -171,7 +171,7 @@
       "label": "Powiązane elementy pracy"
     },
     "archive": {
-      "description": "Można archiwizować tylko elementy pracy w stanie ukończonym lub anulowanym",
+      "description": "Zarchiwizuj ten element pracy, aby usunąć go z aktywnych widoków.",
       "label": "Archiwizuj element pracy",
       "confirm_message": "Czy na pewno chcesz zarchiwizować ten element pracy? Wszystkie zarchiwizowane elementy można później przywrócić.",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "Nie można zarchiwizować elementów pracy",
-        "message": "Tylko elementy pracy należące do grup stanów Ukończone lub Anulowane mogą być archiwizowane."
-      },
       "invalid_issue_start_date": {
         "title": "Nie można zaktualizować elementów pracy",
         "message": "Wybrana data rozpoczęcia następuje po terminie zakończenia dla niektórych elementów pracy. Upewnij się, że data rozpoczęcia jest przed terminem zakończenia."

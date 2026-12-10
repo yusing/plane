@@ -171,7 +171,7 @@
       "label": "Elementi di lavoro correlati"
     },
     "archive": {
-      "description": "Solo gli elementi di lavoro completati o annullati possono essere archiviati",
+      "description": "Archivi questo elemento di lavoro per rimuoverlo dalle viste attive.",
       "label": "Archivia elemento di lavoro",
       "confirm_message": "Sei sicuro di voler archiviare l'elemento di lavoro? Tutti gli elementi di lavoro archiviati possono essere ripristinati in seguito.",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "Impossibile archiviare gli elementi di lavoro",
-        "message": "Solo gli elementi di lavoro appartenenti a gruppi di stato completati o annullati possono essere archiviati."
-      },
       "invalid_issue_start_date": {
         "title": "Impossibile aggiornare gli elementi di lavoro",
         "message": "La data di inizio selezionata supera la data di scadenza per alcuni elementi di lavoro. Assicurati che la data di inizio sia precedente alla data di scadenza."

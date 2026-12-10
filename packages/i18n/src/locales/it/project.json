@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "Nessun elemento di lavoro archiviato ancora",
-        "description": "Manualmente o tramite automazione, puoi archiviare gli elementi di lavoro completati o annullati. Trovali qui una volta archiviati.",
+        "description": "Gli elementi di lavoro archiviati vengono visualizzati qui.",
         "primary_button": {
           "text": "Imposta automazione"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "Nessun elemento di lavoro archiviato ancora",
-        "description": "Manualmente o tramite automazione, puoi archiviare gli elementi di lavoro che sono stati completati o annullati. Li troverai qui una volta archiviati.",
+        "description": "Gli elementi di lavoro archiviati vengono visualizzati qui.",
         "primary_button": {
           "text": "Imposta l'automazione"
         }

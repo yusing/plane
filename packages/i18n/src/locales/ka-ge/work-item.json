@@ -171,7 +171,7 @@
       "label": "და-ძმა სამუშაო ელემენტები"
     },
     "archive": {
-      "description": "მხოლოდ დასრულებული ან გაუქმებული\nსამუშაო ელემენტები შეიძლება დაარქივდეს",
+      "description": "დააარქივეთ ეს სამუშაო ელემენტი, რათა ის აქტიურ ხედებში აღარ გამოჩნდეს.",
       "label": "სამუშაო ელემენტის არქივირება",
       "confirm_message": "დარწმუნებული ხართ, რომ გსურთ სამუშაო ელემენტის არქივირება? ყველა დაარქივებული სამუშაო ელემენტი შეიძლება აღდგეს მოგვიანებით.",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "Unable to archive work items",
-        "message": "Only work items belonging to Completed or Canceled state groups can be archived."
-      },
       "invalid_issue_start_date": {
         "title": "Unable to update work items",
         "message": "Start date selected succeeds the due date for some work items. Ensure start date to be before the due date."

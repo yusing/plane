@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "Henüz arşivlenmiş iş öğesi yok",
-        "description": "Manuel olarak veya otomasyon aracılığıyla, tamamlanan veya iptal edilen iş öğelerini arşivleyebilirsiniz. Arşivlendikten sonra burada bulabilirsiniz.",
+        "description": "Arşivlenen iş öğeleri burada görünür.",
         "primary_button": {
           "text": "Otomasyon ayarla"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "Henüz arşivlenmiş iş öğesi yok",
-        "description": "Tamamlanan veya iptal edilen iş öğelerini manuel olarak veya otomasyonla arşivleyebilirsiniz. Arşivlendikten sonra burada bulabilirsiniz.",
+        "description": "Arşivlenen iş öğeleri burada görünür.",
         "primary_button": {
           "text": "Otomasyon ayarla"
         }

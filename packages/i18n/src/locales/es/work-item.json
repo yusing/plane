@@ -171,7 +171,7 @@
       "label": "Elementos de trabajo hermanos"
     },
     "archive": {
-      "description": "Solo los elementos de trabajo completados\no cancelados pueden ser archivados",
+      "description": "Archive este elemento de trabajo para quitarlo de las vistas activas.",
       "label": "Archivar elemento de trabajo",
       "confirm_message": "¿Estás seguro de que quieres archivar el elemento de trabajo? Todos tus elementos archivados pueden ser restaurados más tarde.",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "No se pueden archivar elementos de trabajo",
-        "message": "Solo los elementos de trabajo pertenecientes a grupos de estado Completado o Cancelado pueden ser archivados."
-      },
       "invalid_issue_start_date": {
         "title": "No se pueden actualizar elementos de trabajo",
         "message": "La fecha de inicio seleccionada es posterior a la fecha de vencimiento de algunos elementos de trabajo. Asegúrese de que la fecha de inicio sea anterior a la fecha de vencimiento."

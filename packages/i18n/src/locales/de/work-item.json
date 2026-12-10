@@ -171,7 +171,7 @@
       "label": "Verwandte Arbeitselemente"
     },
     "archive": {
-      "description": "Nur abgeschlossene oder abgebrochene Arbeitselemente können archiviert werden",
+      "description": "Archivieren Sie dieses Arbeitselement, um es aus den aktiven Ansichten zu entfernen.",
       "label": "Arbeitselement archivieren",
       "confirm_message": "Möchten Sie dieses Arbeitselement wirklich archivieren? Alle archivierten Elemente können später wiederhergestellt werden.",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "Arbeitsaufgaben können nicht archiviert werden",
-        "message": "Nur Arbeitsaufgaben, die zu den Statusgruppen Abgeschlossen oder Abgebrochen gehören, können archiviert werden."
-      },
       "invalid_issue_start_date": {
         "title": "Arbeitsaufgaben können nicht aktualisiert werden",
         "message": "Das ausgewählte Startdatum liegt nach dem Fälligkeitsdatum für einige Arbeitsaufgaben. Stellen Sie sicher, dass das Startdatum vor dem Fälligkeitsdatum liegt."

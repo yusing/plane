@@ -171,7 +171,7 @@
       "label": "Éléments de travail frères"
     },
     "archive": {
-      "description": "Seuls les éléments de travail\nterminés ou annulés peuvent être archivés",
+      "description": "Archivez cet élément de travail pour le retirer des vues actives.",
       "label": "Archiver l’élément de travail",
       "confirm_message": "Êtes-vous sûr de vouloir archiver l’élément de travail ? Tous vos éléments archivés peuvent être restaurés ultérieurement.",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "Impossible d'archiver les éléments de travail",
-        "message": "Seuls les éléments de travail appartenant aux groupes d'états Terminé ou Annulé peuvent être archivés."
-      },
       "invalid_issue_start_date": {
         "title": "Impossible de mettre à jour les éléments de travail",
         "message": "La date de début sélectionnée est postérieure à la date d'échéance pour certains éléments de travail. Assurez-vous que la date de début soit antérieure à la date d'échéance."

@@ -171,7 +171,7 @@
       "label": "Itens de trabalho irmãos"
     },
     "archive": {
-      "description": "Apenas itens de trabalho concluídos ou cancelados\npodem ser arquivados",
+      "description": "Arquive este item de trabalho para removê-lo das visualizações ativas.",
       "label": "Arquivar Item de Trabalho",
       "confirm_message": "Tem certeza de que deseja arquivar o item de trabalho? Todos os seus itens de trabalho arquivados podem ser restaurados posteriormente.",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "Não é possível arquivar itens de trabalho",
-        "message": "Apenas itens de trabalho pertencentes aos grupos de estado Concluído ou Cancelado podem ser arquivados."
-      },
       "invalid_issue_start_date": {
         "title": "Não é possível atualizar itens de trabalho",
         "message": "A data de início selecionada sucede a data de vencimento para alguns itens de trabalho. Certifique-se de que a data de início seja anterior à data de vencimento."

@@ -171,7 +171,7 @@
       "label": "同層級工作事項"
     },
     "archive": {
-      "description": "只有已完成或取消的\n工作事項可以封存",
+      "description": "封存此工作事項後，它將不再顯示於使用中的檢視。",
       "label": "封存工作事項",
       "confirm_message": "您確定要封存工作事項嗎？所有已封存的工作事項稍後都可以還原。",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "無法歸檔工作項目",
-        "message": "只有屬於已完成或已取消狀態組的工作項目可以被歸檔。"
-      },
       "invalid_issue_start_date": {
         "title": "無法更新工作項目",
         "message": "選擇的開始日期晚於某些工作項目的截止日期。請確保開始日期早於截止日期。"

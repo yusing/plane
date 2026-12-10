@@ -113,7 +113,7 @@
     },
     "archive_work_items": {
       "title": "Aucun élément de travail archivé pour le moment",
-      "description": "Manuellement ou par automatisation, vous pouvez archiver des éléments de travail qui sont terminés ou annulés. Retrouvez-les ici une fois archivés.",
+      "description": "Les éléments de travail archivés apparaissent ici.",
       "cta_primary": "Définir l’automatisation"
     },
     "archive_cycles": {

@@ -113,7 +113,7 @@
     },
     "archive_work_items": {
       "title": "暂无已归档工作项",
-      "description": "通过手动或自动化,您可以归档已完成或已取消的工作项。归档后在此处查找它们。",
+      "description": "已归档的工作项会显示在此处。",
       "cta_primary": "设置自动化"
     },
     "archive_cycles": {

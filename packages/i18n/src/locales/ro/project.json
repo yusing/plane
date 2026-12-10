@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "Nicio activitate arhivată încă",
-        "description": "Manual sau prin automatizare, poți arhiva activitățile care sunt finalizate sau anulate. Găsește-le aici odată arhivate.",
+        "description": "Activitățile arhivate apar aici.",
         "primary_button": {
           "text": "Setează automatizare"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "Nicio activitate arhivată încă",
-        "description": "Manual sau automat, poți arhiva activitățile care sunt finalizate sau anulate. Le vei găsi aici după arhivare.",
+        "description": "Activitățile arhivate apar aici.",
         "primary_button": {
           "text": "Setează automatizarea"
         }

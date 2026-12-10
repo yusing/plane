@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "尚无已归档的工作项",
-        "description": "通过手动或自动化方式，您可以归档已完成或已取消的工作项。归档后可以在这里找到它们。",
+        "description": "已归档的工作项会显示在此处。",
         "primary_button": {
           "text": "设置自动化"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "尚无已归档的工作项",
-        "description": "通过手动或自动化方式，您可以归档已完成或已取消的工作项。归档后可以在这里找到它们。",
+        "description": "已归档的工作项会显示在此处。",
         "primary_button": {
           "text": "设置自动化"
         }

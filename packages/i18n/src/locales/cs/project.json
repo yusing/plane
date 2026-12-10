@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "Zatím žádné archivované pracovní položky",
-        "description": "Ručně nebo pomocí automatizace můžete archivovat pracovní položky, které jsou dokončené nebo zrušené. Jakmile budou archivovány, najdete je zde.",
+        "description": "Zde se zobrazují archivované pracovní položky.",
         "primary_button": {
           "text": "Nastavit automatizaci"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "Žádné archivované položky",
-        "description": "Archivujte dokončené nebo zrušené položky. Nastavte automatizaci.",
+        "description": "Zde se zobrazují archivované pracovní položky.",
         "primary_button": {
           "text": "Nastavit automatizaci"
         }

@@ -171,7 +171,7 @@
       "label": "Verwante werkitems"
     },
     "archive": {
-      "description": "Alleen voltooide of geannuleerde werkitems kunnen worden gearchiveerd",
+      "description": "Archiveer dit werkitem om het uit actieve weergaven te verwijderen.",
       "label": "Werkitem archiveren",
       "confirm_message": "Weet je zeker dat je het werkitem wilt archiveren? Al je gearchiveerde werkitems kunnen later worden hersteld.",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "Kan werkitems niet archiveren",
-        "message": "Alleen werkitems in de statusgroepen Voltooid of Geannuleerd kunnen worden gearchiveerd."
-      },
       "invalid_issue_start_date": {
         "title": "Kan werkitems niet bijwerken",
         "message": "De geselecteerde startdatum ligt na de vervaldatum voor sommige werkitems. Zorg dat de startdatum voor de vervaldatum ligt."

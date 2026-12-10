@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "Belum ada item kerja yang diarsipkan",
-        "description": "Secara manual atau melalui otomatisasi, Anda dapat mengarsipkan item kerja yang selesai atau dibatalkan. Temukan di sini setelah diarsipkan.",
+        "description": "Item kerja yang diarsipkan muncul di sini.",
         "primary_button": {
           "text": "Atur otomatisasi"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "Belum ada item kerja yang diarsipkan",
-        "description": "Secara manual atau melalui otomatisasi, Anda dapat mengarsipkan item kerja yang telah selesai atau dibatalkan. Temukan di sini setelah diarsipkan.",
+        "description": "Item kerja yang diarsipkan muncul di sini.",
         "primary_button": {
           "text": "Tetapkan otomatisasi"
         }

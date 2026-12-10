@@ -171,7 +171,7 @@
       "label": "Súvisiace pracovné položky"
     },
     "archive": {
-      "description": "Archivovať je možné iba dokončené alebo zrušené\npracovné položky",
+      "description": "Archiváciou odstránite pracovnú položku z aktívnych zobrazení.",
       "label": "Archivovať pracovnú položku",
       "confirm_message": "Naozaj chcete archivovať túto pracovnú položku? Všetky archivované položky je možné neskôr obnoviť.",
       "success": {
@@ -329,10 +329,6 @@
   },
   "bulk_operations": {
     "error_details": {
-      "invalid_archive_state_group": {
-        "title": "Nemožno archivovať pracovné položky",
-        "message": "Archivovať je možné iba pracovné položky patriace do skupín stavov Dokončené alebo Zrušené."
-      },
       "invalid_issue_start_date": {
         "title": "Nemožno aktualizovať pracovné položky",
         "message": "Vybraný dátum začiatku nasleduje po termíne dokončenia niektorých pracovných položiek. Zabezpečte, aby dátum začiatku predchádzal termínu dokončenia."

@@ -113,7 +113,7 @@
     },
     "archive_work_items": {
       "title": "Zatím žádné archivované pracovní položky",
-      "description": "Ručně nebo pomocí automatizace můžete archivovat dokončené nebo zrušené pracovní položky. Najdete je zde, jakmile budou archivovány.",
+      "description": "Zde se zobrazují archivované pracovní položky.",
       "cta_primary": "Nastavit automatizaci"
     },
     "archive_cycles": {

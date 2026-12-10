@@ -155,7 +155,7 @@
       },
       "no_archived_issues": {
         "title": "尚無已封存的工作事項",
-        "description": "您可以手動或透過自動化封存已完成或已取消的工作事項。封存後會在這裡找到它們。",
+        "description": "已封存的工作事項會顯示在這裡。",
         "primary_button": {
           "text": "設定自動化"
         }
@@ -202,7 +202,7 @@
       },
       "no_archived_issues": {
         "title": "尚無已封存的工作事項",
-        "description": "透過手動或自動化的方式，您可以封存已完成或取消的工作事項。一旦封存，您可以在這裡找到它們。",
+        "description": "已封存的工作事項會顯示在這裡。",
         "primary_button": {
           "text": "設定自動化"
         }

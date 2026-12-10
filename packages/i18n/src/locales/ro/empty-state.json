@@ -113,7 +113,7 @@
     },
     "archive_work_items": {
       "title": "Încă nu există elemente de lucru arhivate",
-      "description": "Manual sau prin automatizare, puteți arhiva elemente de lucru finalizate sau anulate. Găsiți-le aici odată arhivate.",
+      "description": "Activitățile arhivate apar aici.",
       "cta_primary": "Configurați automatizarea"
     },
     "archive_cycles": {
