@@ -29,6 +29,9 @@ jobs:
           - image: plane-admin
             context: .
             file: ./apps/admin/Dockerfile.admin
+          - image: plane-space
+            context: .
+            file: ./apps/space/Dockerfile.space
           - image: plane-api
             context: ./apps/api
             file: ./apps/api/Dockerfile.api
