@@ -11,7 +11,7 @@ import useSWR from "swr";
 import type { TWorkItemFilterCondition } from "@plane/shared-state";
 import { EIssuesStoreType } from "@plane/types";
 // constants
-import { CYCLE_ISSUES_WITH_PARAMS } from "@plane/constants";
+import { CYCLE_ISSUES_WITH_PARAMS, HIGH_PRIORITY_VALUES } from "@plane/constants";
 // hooks
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useIssues } from "@/hooks/store/use-issues";
@@ -62,7 +62,9 @@ const useCyclesDetails = (props: IActiveCycleDetails) => {
       : null
   );
   useSWR(
-    workspaceSlug && projectId && cycle?.id ? CYCLE_ISSUES_WITH_PARAMS(cycle?.id, { priority: "urgent,high" }) : null,
+    workspaceSlug && projectId && cycle?.id
+      ? CYCLE_ISSUES_WITH_PARAMS(cycle?.id, { priority: HIGH_PRIORITY_VALUES.join(",") })
+      : null,
     workspaceSlug && projectId && cycle?.id
       ? () => fetchActiveCycleIssues(workspaceSlug, projectId, 30, cycle?.id)
       : null,

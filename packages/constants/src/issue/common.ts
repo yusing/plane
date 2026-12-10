@@ -125,6 +125,12 @@ export const ISSUE_PRIORITIES: {
   return { key, title: key.toFixed(1) };
 });
 
+// Active Cycle highlights all numeric priorities with a high or urgent tone.
+export const HIGH_PRIORITY_VALUES = ISSUE_PRIORITIES.filter(({ key }) => {
+  const tone = getPriorityTone(key);
+  return tone === "high" || tone === "urgent";
+}).map(({ key }) => key);
+
 export const DRAG_ALLOWED_GROUPS: TIssueGroupByOptions[] = [
   "state",
   "issue_type",

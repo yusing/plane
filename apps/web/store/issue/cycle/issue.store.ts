@@ -8,7 +8,7 @@ import { get, set, concat, uniq, update } from "lodash-es";
 import { action, observable, makeObservable, runInAction } from "mobx";
 import { computedFn } from "mobx-utils";
 // plane imports
-import { ALL_ISSUES } from "@plane/constants";
+import { ALL_ISSUES, HIGH_PRIORITY_VALUES } from "@plane/constants";
 import type {
   TIssue,
   TLoader,
@@ -334,7 +334,7 @@ export class CycleIssues extends BaseIssuesStore implements ICycleIssues {
     set(this.activeCycleIds, [cycleId], undefined);
 
     // set params for urgent and high
-    const params = { priority: `urgent,high`, cursor: `${perPageCount}:0:0`, per_page: perPageCount };
+    const params = { priority: HIGH_PRIORITY_VALUES.join(","), cursor: `${perPageCount}:0:0`, per_page: perPageCount };
     // call the fetch issues API
     const response = await this.cycleService.getCycleIssues(workspaceSlug, projectId, cycleId, params);
 
@@ -373,7 +373,11 @@ export class CycleIssues extends BaseIssuesStore implements ICycleIssues {
     if (!activeCycle || !activeCycle.nextPageResults) return;
 
     // create params
-    const params = { priority: `urgent,high`, cursor: activeCycle.nextCursor, per_page: activeCycle.perPageCount };
+    const params = {
+      priority: HIGH_PRIORITY_VALUES.join(","),
+      cursor: activeCycle.nextCursor,
+      per_page: activeCycle.perPageCount,
+    };
     // fetch API response
     const response = await this.cycleService.getCycleIssues(workspaceSlug, projectId, cycleId, params);
 
