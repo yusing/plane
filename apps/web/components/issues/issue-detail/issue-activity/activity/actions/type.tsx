@@ -9,6 +9,7 @@ import { HierarchyOutline } from "@makeplane/propel/icons";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 // components
+import { TypeChangeMessage } from "@/components/core/type-change-message";
 import { IssueActivityBlockComponent, IssueLink } from "./";
 
 type TIssueTypeActivity = { activityId: string; showIssue?: boolean; ends: "top" | "bottom" | undefined };
@@ -30,18 +31,7 @@ export const IssueTypeActivity = observer(function IssueTypeActivity(props: TIss
       ends={ends}
     >
       <>
-        {activity.old_value && activity.new_value ? (
-          <>
-            changed the type from <span className="font-medium text-primary">{activity.old_value}</span> to{" "}
-            <span className="font-medium text-primary">{activity.new_value}</span>
-          </>
-        ) : activity.new_value ? (
-          <>
-            set the type to <span className="font-medium text-primary">{activity.new_value}</span>
-          </>
-        ) : (
-          <>removed the type</>
-        )}
+        <TypeChangeMessage oldValue={activity.old_value} newValue={activity.new_value} />
         {showIssue ? ` for ` : ``}
         {showIssue && <IssueLink activityId={activityId} />}.
       </>

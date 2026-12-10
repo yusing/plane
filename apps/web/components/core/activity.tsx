@@ -20,6 +20,7 @@ import {
   EstimateOutline,
   GridOutline,
   IntakeOutline,
+  HierarchyOutline,
   LabelsOutline,
   LinkOutline,
   MembersOutline,
@@ -35,6 +36,7 @@ import { renderFormattedDate, generateWorkItemLink, capitalizeFirstLetter } from
 // helpers
 import { useLabel } from "@/hooks/store/use-label";
 import { usePlatformOS } from "@/hooks/use-platform-os";
+import { TypeChangeMessage } from "./type-change-message";
 // types
 
 export function IssueLink({ activity }: { activity: IIssueActivity }) {
@@ -651,6 +653,20 @@ const activityDetails: {
         );
     },
     icon: <DuplicateOfOutline width={12} height={12} className="text-secondary" />,
+  },
+  type: {
+    message: (activity, showIssue) => (
+      <>
+        <TypeChangeMessage oldValue={activity.old_value} newValue={activity.new_value} />
+        {showIssue && (
+          <>
+            {" "}
+            for <IssueLink activity={activity} />
+          </>
+        )}
+      </>
+    ),
+    icon: <HierarchyOutline width={12} height={12} className="text-secondary" aria-hidden="true" />,
   },
   state: {
     message: (activity, showIssue) => (
