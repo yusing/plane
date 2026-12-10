@@ -10,6 +10,7 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.utils import timezone
 from django.db.models import Q, Value, UUIDField
 from django.db.models.functions import Coalesce
+from plane.utils.priority import PRIORITY_DEFAULT, parse_priority
 from django.contrib.postgres.aggregates import ArrayAgg
 from django.contrib.postgres.fields import ArrayField
 
@@ -176,13 +177,9 @@ class IntakeIssueListCreateAPIEndpoint(BaseAPIView):
             )
 
         # Check for valid priority
-        if request.data.get("issue", {}).get("priority", "none") not in [
-            "low",
-            "medium",
-            "high",
-            "urgent",
-            "none",
-        ]:
+        try:
+            parsed_priority = parse_priority(request.data.get("issue", {}).get("priority", PRIORITY_DEFAULT))
+        except ValueError:
             return Response({"error": "Invalid priority"}, status=status.HTTP_400_BAD_REQUEST)
 
         # get the triage state
@@ -211,7 +208,7 @@ class IntakeIssueListCreateAPIEndpoint(BaseAPIView):
             name=issue_data.get("name"),
             description_json=description_json,
             description_html=safe_description_html,
-            priority=issue_data.get("priority", "none"),
+            priority=parsed_priority,
             project_id=project_id,
             state_id=triage_state.id,
         )
@@ -545,3 +542,4 @@ class IntakeIssueDetailAPIEndpoint(BaseAPIView):
 
         intake_issue.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+

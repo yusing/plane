@@ -23,6 +23,7 @@ from plane.db.models import (
     ModuleIssue,
     IssueLabel,
 )
+from plane.utils.priority import PRIORITY_PRESETS
 from typing import Optional, Dict, Tuple, Any, Union, List
 
 
@@ -201,7 +202,12 @@ def issue_group_values(
         return list(Project.objects.filter(workspace__slug=slug, id__in=project_ids).values_list("id", flat=True))
 
     if field == "priority":
-        return ["low", "medium", "high", "urgent", "none"]
+        existing = set()
+        if queryset is not None:
+            qs = queryset.filter(project_id=project_id) if project_id else queryset
+            existing = set(qs.values_list("priority", flat=True).distinct())
+        combined = sorted((existing | set(PRIORITY_PRESETS)) - {None}, reverse=True)
+        return [str(p) for p in combined]
 
     if field == "state__group":
         return ["backlog", "unstarted", "started", "completed", "cancelled"]

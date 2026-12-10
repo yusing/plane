@@ -6,8 +6,7 @@
 
 import { observer } from "mobx-react";
 // plane imports
-import { ISSUE_PRIORITIES } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
+import { formatPriority, normalizePriority } from "@plane/constants";
 import { PriorityIcon } from "@plane/blocks/icons";
 import type { TIssuePriorities } from "@plane/types";
 import { cn } from "@plane/utils";
@@ -22,13 +21,15 @@ export type TReadonlyPriorityProps = {
 export const ReadonlyPriority = observer(function ReadonlyPriority(props: TReadonlyPriorityProps) {
   const { className, hideIcon = false, value, placeholder } = props;
 
-  const { t } = useTranslation();
-  const priorityDetails = ISSUE_PRIORITIES.find((p) => p.key === value);
+  const normalized = normalizePriority(value);
+  const formatted = formatPriority(normalized);
 
   return (
     <div className={cn("flex items-center gap-1 text-body-xs-regular", className)}>
-      {!hideIcon && <PriorityIcon priority={value ?? "none"} className="size-4" />}
-      <span className="flex-grow truncate">{priorityDetails?.title ?? placeholder ?? t("common.none")}</span>
+      {!hideIcon && <PriorityIcon priority={normalized} className="size-4" />}
+      <span className="flex-grow truncate tabular-nums">
+        {value !== undefined && value !== null ? formatted : (placeholder ?? formatted)}
+      </span>
     </div>
   );
 });

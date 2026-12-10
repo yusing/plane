@@ -15,7 +15,7 @@ import type {
 
 export const ALL_ISSUES = "All Issues";
 
-export type TIssuePriorities = "urgent" | "high" | "medium" | "low" | "none";
+export type TIssuePriorities = number;
 
 export type TIssueFilterPriorityObject = {
   key: TIssuePriorities;
@@ -66,31 +66,64 @@ export enum EIssueListRow {
   QUICK_ADD = "QUICK_ADD",
 }
 
-export const ISSUE_PRIORITIES: {
+export const PRIORITY_MIN = 0;
+export const PRIORITY_MAX = 10;
+export const PRIORITY_STEP = 0.1;
+export const DEFAULT_PRIORITY: TIssuePriorities = 0;
+
+export type TPriorityTone = "urgent" | "high" | "medium" | "low" | "none";
+
+const LEGACY_PRIORITY_TO_NUMBER: Record<string, number> = {
+  urgent: 10,
+  high: 7.5,
+  medium: 5,
+  low: 2.5,
+  none: 0,
+};
+
+export function normalizePriority(value: number | string | null | undefined): TIssuePriorities {
+  if (value === null || value === undefined || value === "") return DEFAULT_PRIORITY;
+  if (typeof value === "string") {
+    const lowered = value.trim().toLowerCase();
+    if (lowered in LEGACY_PRIORITY_TO_NUMBER) return LEGACY_PRIORITY_TO_NUMBER[lowered];
+  }
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(parsed)) return DEFAULT_PRIORITY;
+  const clamped = Math.max(PRIORITY_MIN, Math.min(PRIORITY_MAX, parsed));
+  return Math.round(clamped * 10) / 10;
+}
+
+export function formatPriority(value: number | string | null | undefined): string {
+  return normalizePriority(value).toFixed(1);
+}
+
+export function getPriorityTone(value: number | string | null | undefined): TPriorityTone {
+  const num = normalizePriority(value);
+  if (num <= 0) return "none";
+  if (num <= 3.3) return "low";
+  if (num <= 6.6) return "medium";
+  if (num <= 8.9) return "high";
+  return "urgent";
+}
+
+export const PRIORITY_PRESETS: {
   key: TIssuePriorities;
   title: string;
 }[] = [
-  {
-    key: "urgent",
-    title: "Urgent",
-  },
-  {
-    key: "high",
-    title: "High",
-  },
-  {
-    key: "medium",
-    title: "Medium",
-  },
-  {
-    key: "low",
-    title: "Low",
-  },
-  {
-    key: "none",
-    title: "None",
-  },
+  { key: 10, title: "10.0" },
+  { key: 7.5, title: "7.5" },
+  { key: 5, title: "5.0" },
+  { key: 2.5, title: "2.5" },
+  { key: 0, title: "0.0" },
 ];
+
+export const ISSUE_PRIORITIES: {
+  key: TIssuePriorities;
+  title: string;
+}[] = Array.from({ length: 101 }, (_, index) => {
+  const key = Math.round((100 - index) * 1) / 10;
+  return { key, title: key.toFixed(1) };
+});
 
 export const DRAG_ALLOWED_GROUPS: TIssueGroupByOptions[] = [
   "state",

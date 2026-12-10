@@ -66,31 +66,31 @@ export const ISSUE_DISPLAY_FILTERS_BY_LAYOUT: {
 
 export const ISSUE_PRIORITY_FILTERS: TIssueFilterPriorityObject[] = [
   {
-    key: "urgent",
+    key: 10,
     titleTranslationKey: "issue.priority.urgent",
     className: "bg-layer-2 text-priority-urgent border-strong",
     icon: "error",
   },
   {
-    key: "high",
+    key: 7.5,
     titleTranslationKey: "issue.priority.high",
     className: "bg-layer-2 text-priority-high border-strong",
     icon: "signal_cellular_alt",
   },
   {
-    key: "medium",
+    key: 5,
     titleTranslationKey: "issue.priority.medium",
     className: "bg-layer-2 text-priority-medium border-strong",
     icon: "signal_cellular_alt_2_bar",
   },
   {
-    key: "low",
+    key: 2.5,
     titleTranslationKey: "issue.priority.low",
     className: "bg-layer-2 text-priority-low border-strong",
     icon: "signal_cellular_alt_1_bar",
   },
   {
-    key: "none",
+    key: 0,
     titleTranslationKey: "common.none",
     className: "bg-layer-2 text-priority-none border-strong",
     icon: "block",

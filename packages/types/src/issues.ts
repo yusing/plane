@@ -108,7 +108,7 @@ export interface IIssueActivity {
   workspace_detail?: IWorkspaceLite;
 }
 
-export type TIssuePriorities = "urgent" | "high" | "medium" | "low" | "none";
+export type TIssuePriorities = number;
 
 export interface ViewFlags {
   enableQuickAdd: boolean;

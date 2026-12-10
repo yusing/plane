@@ -6,16 +6,17 @@
 
 import * as React from "react";
 import { cn } from "@plane/utils";
+import { getPriorityTone } from "@plane/constants";
 import { PriorityUrgent, PriorityNone, PriorityHigh, PriorityLow, PriorityMedium } from "@makeplane/propel/icons";
 
-export type IssuePriority = "urgent" | "high" | "medium" | "low" | "none";
+export type IssuePriority = number;
 
 /** @deprecated Use IssuePriority instead. */
 export type TIssuePriorities = IssuePriority;
 
 export type PriorityIconProps = {
   className?: string;
-  priority: IssuePriority | undefined | null;
+  priority: IssuePriority | string | undefined | null;
 };
 
 /** @deprecated Use PriorityIconProps instead. */
@@ -24,6 +25,7 @@ export type IPriorityIcon = PriorityIconProps;
 export function PriorityIcon(props: PriorityIconProps) {
   const { priority, className = "size-3.5" } = props;
 
+  const tone = getPriorityTone(priority);
   // get priority icon
   const icons = {
     urgent: PriorityUrgent,
@@ -32,7 +34,7 @@ export function PriorityIcon(props: PriorityIconProps) {
     low: PriorityLow,
     none: PriorityNone,
   };
-  const Icon = icons[priority ?? "none"];
+  const Icon = icons[tone];
 
   if (!Icon) return null;
 
@@ -41,11 +43,11 @@ export function PriorityIcon(props: PriorityIconProps) {
       className={cn(
         "shrink-0",
         {
-          "text-priority-urgent": priority === "urgent",
-          "text-priority-high": priority === "high",
-          "text-priority-medium": priority === "medium",
-          "text-priority-low": priority === "low",
-          "text-priority-none": priority === "none",
+          "text-priority-urgent": tone === "urgent",
+          "text-priority-high": tone === "high",
+          "text-priority-medium": tone === "medium",
+          "text-priority-low": tone === "low",
+          "text-priority-none": tone === "none",
         },
         className
       )}

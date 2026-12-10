@@ -64,8 +64,13 @@ def extract_axis(queryset, x_axis):
 def sort_data(data, temp_axis):
     # When the axis is in priority order by
     if temp_axis == "priority":
-        order = ["low", "medium", "high", "urgent", "none"]
-        return {key: data[key] for key in order if key in data}
+        def _priority_sort_key(item):
+            try:
+                return (0, float(item[0]))
+            except (ValueError, TypeError):
+                return (1, str(item[0]))
+
+        return dict(sorted(data.items(), key=_priority_sort_key))
     else:
         return dict(sorted(data.items(), key=lambda x: (x[0] == "none", x[0])))
 

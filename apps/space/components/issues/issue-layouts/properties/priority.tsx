@@ -27,7 +27,7 @@ export function IssueBlockPriority(props: Props) {
 
   return (
     <PrioritySelect
-      value={priority ?? "none"}
+      value={priority ?? 0}
       onChange={() => {}}
       variant={variant}
       placeholder={t("common.priority")}

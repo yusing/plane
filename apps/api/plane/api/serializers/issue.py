@@ -31,6 +31,7 @@ from plane.utils.content_validator import (
     validate_html_content,
     validate_binary_data,
 )
+from plane.utils.priority import PRIORITY_DEFAULT, PriorityField
 from plane.utils.signature import normalize_signature
 
 from .base import BaseSerializer
@@ -67,6 +68,7 @@ class IssueSerializer(BaseSerializer):
     type_id = serializers.PrimaryKeyRelatedField(
         source="type", queryset=IssueType.objects.all(), required=False, allow_null=True
     )
+    priority = PriorityField(required=False, default=PRIORITY_DEFAULT)
     signature = serializers.JSONField(required=False, allow_null=True)
 
     class Meta:
@@ -656,7 +658,7 @@ class IssueRelationSerializer(BaseSerializer):
     name = serializers.CharField(source="related_issue.name", read_only=True)
     relation_type = serializers.CharField(read_only=True)
     state_id = serializers.UUIDField(source="related_issue.state.id", read_only=True)
-    priority = serializers.CharField(source="related_issue.priority", read_only=True)
+    priority = PriorityField(source="related_issue.priority", read_only=True)
 
     class Meta:
         model = IssueRelation
@@ -699,7 +701,7 @@ class RelatedIssueSerializer(BaseSerializer):
     relation_type = serializers.CharField(read_only=True)
     is_epic = serializers.BooleanField(source="issue.type.is_epic", read_only=True)
     state_id = serializers.UUIDField(source="issue.state.id", read_only=True)
-    priority = serializers.CharField(source="issue.priority", read_only=True)
+    priority = PriorityField(source="issue.priority", read_only=True)
 
     class Meta:
         model = IssueRelation

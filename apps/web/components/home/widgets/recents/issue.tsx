@@ -22,6 +22,7 @@ import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifi
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
+import { formatPriority } from "@plane/constants";
 
 type BlockProps = {
   activity: TActivityEntityData;
@@ -108,7 +109,13 @@ export const RecentIssue = observer(function RecentIssue(props: BlockProps) {
               }
             />
           </Tooltip>
-          <Tooltip label={issueDetails?.priority ?? "Priority"}>
+          <Tooltip
+            label={
+              issueDetails?.priority !== undefined && issueDetails?.priority !== null
+                ? formatPriority(issueDetails.priority)
+                : "Priority"
+            }
+          >
             <Icon size="md" icon={<PriorityIcon priority={issueDetails?.priority} />} />
           </Tooltip>
           {issueDetails?.assignees?.length > 0 && (

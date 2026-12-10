@@ -4,11 +4,11 @@
  * See the LICENSE file for details.
  */
 
-import { isEqual, concat, get, indexOf, isEmpty, orderBy, pull, set, uniq, update, clone } from "lodash-es";
+import { isEqual, concat, get, isEmpty, orderBy, pull, set, uniq, update, clone } from "lodash-es";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
 import { computedFn } from "mobx-utils";
 // plane constants
-import { ALL_ISSUES, ISSUE_PRIORITIES } from "@plane/constants";
+import { ALL_ISSUES, normalizePriority } from "@plane/constants";
 // types
 import type {
   TIssue,
@@ -1844,13 +1844,13 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
 
       // custom
       case "-priority": {
-        const sortArray = ISSUE_PRIORITIES.map((i) => i.key);
-        return getIssueIds(orderBy(array, (currentIssue: TIssue) => indexOf(sortArray, currentIssue?.priority)));
+        return getIssueIds(
+          orderBy(array, (currentIssue: TIssue) => normalizePriority(currentIssue?.priority), ["desc"])
+        );
       }
       case "priority": {
-        const sortArray = ISSUE_PRIORITIES.map((i) => i.key);
         return getIssueIds(
-          orderBy(array, (currentIssue: TIssue) => indexOf(sortArray, currentIssue?.priority), ["desc"])
+          orderBy(array, (currentIssue: TIssue) => normalizePriority(currentIssue?.priority), ["asc"])
         );
       }
 

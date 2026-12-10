@@ -67,7 +67,7 @@ ISSUE_EXAMPLE = OpenApiExample(
         "name": "Implement user authentication",
         "description": "Add OAuth 2.0 authentication flow",
         "sequence_id": 1,
-        "priority": "high",
+        "priority": 7.5,
         "assignees": ["550e8400-e29b-41d4-a716-446655440001"],
         "labels": ["550e8400-e29b-41d4-a716-446655440002"],
         "created_at": "2024-01-15T10:30:00Z",
@@ -101,7 +101,7 @@ ISSUE_CREATE_EXAMPLE = OpenApiExample(
     value={
         "name": "New Issue",
         "description": "New issue description",
-        "priority": "medium",
+        "priority": 5.0,
         "state": "0ec6cfa4-e906-4aad-9390-2df0303a41cd",
         "assignees": ["0ec6cfa4-e906-4aad-9390-2df0303a41cd"],
         "labels": ["0ec6cfa4-e906-4aad-9390-2df0303a41ce"],
@@ -116,7 +116,7 @@ ISSUE_UPDATE_EXAMPLE = OpenApiExample(
     value={
         "name": "Updated Issue",
         "description": "Updated issue description",
-        "priority": "medium",
+        "priority": 5.0,
         "state": "0ec6cfa4-e906-4aad-9390-2df0303a41cd",
         "assignees": ["0ec6cfa4-e906-4aad-9390-2df0303a41cd"],
         "labels": ["0ec6cfa4-e906-4aad-9390-2df0303a41ce"],
@@ -129,7 +129,7 @@ ISSUE_UPSERT_EXAMPLE = OpenApiExample(
     value={
         "name": "Updated Issue via External ID",
         "description": "Updated issue description",
-        "priority": "high",
+        "priority": 7.5,
         "state": "0ec6cfa4-e906-4aad-9390-2df0303a41cd",
         "assignees": ["0ec6cfa4-e906-4aad-9390-2df0303a41cd"],
         "labels": ["0ec6cfa4-e906-4aad-9390-2df0303a41ce"],
@@ -362,7 +362,7 @@ INTAKE_ISSUE_CREATE_EXAMPLE = OpenApiExample(
         "issue": {
             "name": "New Issue",
             "description": "New issue description",
-            "priority": "medium",
+            "priority": 5.0,
         }
     },
     description="Example request for creating an intake issue",
@@ -375,7 +375,7 @@ INTAKE_ISSUE_UPDATE_EXAMPLE = OpenApiExample(
         "issue": {
             "name": "Updated Issue",
             "description": "Updated issue description",
-            "priority": "high",
+            "priority": 7.5,
         },
     },
     description="Example request for updating an intake issue",
@@ -569,7 +569,7 @@ INTAKE_ISSUE_EXAMPLE = OpenApiExample(
             "id": "550e8400-e29b-41d4-a716-446655440001",
             "name": "Feature request: Dark mode",
             "description": "Add dark mode support to the application",
-            "priority": "medium",
+            "priority": 5.0,
             "sequence_id": 124,
         },
         "created_at": "2024-01-01T10:30:00Z",
@@ -754,7 +754,7 @@ SAMPLE_ISSUE = {
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "name": "Fix authentication bug in user login",
     "description": "Users are unable to log in due to authentication service timeout",
-    "priority": "high",
+    "priority": 7.5,
     "sequence_id": 123,
     "state": {
         "id": "550e8400-e29b-41d4-a716-446655440001",

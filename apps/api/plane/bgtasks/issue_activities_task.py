@@ -8,6 +8,7 @@ import json
 
 # Third Party imports
 from celery import shared_task
+from plane.utils.priority import format_priority
 
 # Django imports
 from django.core.serializers.json import DjangoJSONEncoder
@@ -177,14 +178,16 @@ def track_priority(
     issue_activities,
     epoch,
 ):
-    if current_instance.get("priority") != requested_data.get("priority"):
+    old_priority = format_priority(current_instance.get("priority"))
+    new_priority = format_priority(requested_data.get("priority"))
+    if old_priority != new_priority:
         issue_activities.append(
             IssueActivity(
                 issue_id=issue_id,
                 actor_id=actor_id,
                 verb="updated",
-                old_value=current_instance.get("priority"),
-                new_value=requested_data.get("priority"),
+                old_value=old_priority,
+                new_value=new_priority,
                 field="priority",
                 project_id=project_id,
                 workspace_id=workspace_id,
@@ -1712,3 +1715,4 @@ def issue_activity(
     except Exception as e:
         log_exception(e)
         return
+

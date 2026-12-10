@@ -34,7 +34,7 @@ import {
   WorkItemPropertiesList,
   WorkItemPropertyCountChip,
 } from "@plane/blocks/work-item-properties";
-import { ISSUE_PRIORITIES } from "@plane/constants";
+import { formatPriority, normalizePriority } from "@plane/constants";
 import type { TIssue, IIssueDisplayProperties, TIssuePriorities } from "@plane/types";
 // ui
 import {
@@ -328,7 +328,8 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
 
   // priority
   if (isShown("priority")) {
-    const priority = ISSUE_PRIORITIES.find((option) => option.key === issue.priority);
+    const normalizedPriority = normalizePriority(issue.priority);
+    const formattedPriority = formatPriority(normalizedPriority);
     const renderPriority = (extra: TPropertyEditorProps) => (
       <PrioritySelect
         value={issue?.priority}
@@ -341,12 +342,12 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
     entries.push({
       key: "priority",
       hidePriority: getWorkItemPropertyHidePriority("priority"),
-      measureKey: issue.priority ?? undefined,
+      measureKey: formattedPriority,
       chip: chipShell(renderPriority({ tooltip: true })),
       menuRow: {
-        icon: <PriorityIcon priority={issue.priority ?? "none"} className="size-4" />,
+        icon: <PriorityIcon priority={normalizedPriority} className="size-4" />,
         label: t("common.priority"),
-        preview: priority && priority.key !== "none" ? t(priority.key) || priority.title : none,
+        preview: normalizedPriority > 0 ? formattedPriority : none,
         disabled: isReadOnly,
         editor: ({ onEditorClose }) => renderPriority(getPropertyEditorProps(onEditorClose)),
       },

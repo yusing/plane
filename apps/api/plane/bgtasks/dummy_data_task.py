@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 
 # Django imports
 from django.db.models import Max
+from plane.utils.priority import PRIORITY_PRESETS
 
 # Third party imports
 from celery import shared_task
@@ -313,7 +314,7 @@ def create_issues(workspace, project, user_id, issue_count):
                 sort_order=largest_sort_order,
                 start_date=start_date,
                 target_date=end_date,
-                priority=["urgent", "high", "medium", "low", "none"][random.randint(0, 4)],
+                priority=PRIORITY_PRESETS[random.randint(0, len(PRIORITY_PRESETS) - 1)],
                 created_by_id=creators[random.randint(0, len(creators) - 1)],
             )
         )
@@ -551,3 +552,4 @@ def create_dummy_data(
     create_module_issues(workspace=workspace, project=project, user_id=user_id, issue_count=issue_count)
 
     return
+

@@ -6,6 +6,7 @@
 from .base import BaseSerializer
 from .issue import IssueExpandSerializer
 from plane.db.models import IntakeIssue, Issue, State, StateGroup
+from plane.utils.priority import PRIORITY_DEFAULT, PriorityField
 from plane.utils.timezone_converter import snooze_day_start
 from rest_framework import serializers
 
@@ -180,4 +181,4 @@ class IssueDataSerializer(serializers.Serializer):
 
     name = serializers.CharField(max_length=255, help_text="Issue name")
     description_html = serializers.CharField(required=False, allow_null=True, help_text="Issue description HTML")
-    priority = serializers.ChoiceField(choices=Issue.PRIORITY_CHOICES, default="none", help_text="Issue priority")
+    priority = PriorityField(required=False, default=PRIORITY_DEFAULT, help_text="Issue priority (0.0-10.0, step 0.1)")

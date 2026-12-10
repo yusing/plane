@@ -7,8 +7,8 @@
 import { observer } from "mobx-react";
 
 // icons
+import { formatPriority, normalizePriority } from "@plane/constants";
 import { PriorityIcon } from "@plane/blocks/icons";
-import type { TIssuePriorities } from "@plane/types";
 import { RemovableChip } from "@/components/common/removable-chip";
 // types
 
@@ -23,16 +23,19 @@ export const AppliedPriorityFilters = observer(function AppliedPriorityFilters(p
 
   return (
     <>
-      {values.map((priority) => (
-        <RemovableChip
-          key={priority}
-          variant="soft"
-          icon={<PriorityIcon priority={priority as TIssuePriorities} className="h-3 w-3" />}
-          label={priority}
-          ariaLabel={priority}
-          onRemove={editable ? () => handleRemove(priority) : undefined}
-        />
-      ))}
+      {values.map((priority) => {
+        const formatted = formatPriority(priority);
+        return (
+          <RemovableChip
+            key={priority}
+            variant="soft"
+            icon={<PriorityIcon priority={normalizePriority(priority)} className="h-3 w-3" />}
+            label={formatted}
+            ariaLabel={formatted}
+            onRemove={editable ? () => handleRemove(priority) : undefined}
+          />
+        );
+      })}
     </>
   );
 });

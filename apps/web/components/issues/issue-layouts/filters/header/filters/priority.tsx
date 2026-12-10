@@ -17,7 +17,7 @@ type Props = {
 };
 
 const PRIORITY_OPTIONS = ISSUE_PRIORITIES.map((priority) => ({
-  value: priority.key,
+  value: priority.title,
   label: priority.title,
   icon: <PriorityIcon priority={priority.key} className="h-3.5 w-3.5" />,
 }));

@@ -199,7 +199,7 @@ class IssueFilterSet(BaseFilterSet):
             "created_at": ["exact", "range"],
             "updated_at": ["exact", "range"],
             "is_draft": ["exact"],
-            "priority": ["exact", "in"],
+            "priority": ["exact", "in", "gte", "lte", "gt", "lt", "range"],
         }
 
     def filter_is_archived(self, queryset, name, value):

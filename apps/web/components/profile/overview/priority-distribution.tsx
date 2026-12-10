@@ -11,7 +11,7 @@ import { EmptyStateCompact } from "@plane/blocks/empty-state";
 import type { IUserProfileData } from "@plane/types";
 import { Card } from "@plane/blocks/card";
 import { Loader } from "@plane/blocks/skeleton";
-import { capitalizeFirstLetter } from "@plane/utils";
+import { formatPriority, getPriorityTone } from "@plane/constants";
 
 type Props = {
   userProfile: IUserProfileData | undefined;
@@ -37,8 +37,8 @@ export function ProfilePriorityDistribution({ userProfile }: Props) {
               className="h-[300px] w-full"
               margin={{ top: 20, right: 30, bottom: 5, left: 0 }}
               data={userProfile.priority_distribution.map((priority) => ({
-                key: priority.priority ?? "None",
-                name: capitalizeFirstLetter(priority.priority ?? "None"),
+                key: formatPriority(priority.priority),
+                name: formatPriority(priority.priority),
                 count: priority.priority_count,
               }))}
               bars={[
@@ -46,7 +46,7 @@ export function ProfilePriorityDistribution({ userProfile }: Props) {
                   key: "count",
                   label: "Count",
                   stackId: "bar-one",
-                  fill: (payload: any) => priorityColors[payload.key as keyof typeof priorityColors], // TODO: fix types
+                  fill: (payload: any) => priorityColors[getPriorityTone(payload.key)],
                   textClassName: "",
                   showPercentage: false,
                   showTopBorderRadius: () => true,

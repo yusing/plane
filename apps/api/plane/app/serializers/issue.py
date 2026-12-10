@@ -18,6 +18,7 @@ from .user import UserLiteSerializer
 from .state import StateLiteSerializer
 from .project import ProjectLiteSerializer
 from .workspace import WorkspaceLiteSerializer
+from plane.utils.priority import PRIORITY_DEFAULT, PriorityField
 from plane.db.models import (
     User,
     Issue,
@@ -90,6 +91,7 @@ class IssueCreateSerializer(BaseSerializer):
     type_id = serializers.PrimaryKeyRelatedField(
         source="type", queryset=IssueType.objects.all(), required=False, allow_null=True
     )
+    priority = PriorityField(required=False, default=PRIORITY_DEFAULT)
     signature = serializers.JSONField(required=False, allow_null=True)
     parent_id = serializers.PrimaryKeyRelatedField(
         source="parent", queryset=Issue.objects.all(), required=False, allow_null=True
@@ -437,7 +439,7 @@ class IssueRelationSerializer(BaseSerializer):
     name = serializers.CharField(source="related_issue.name", read_only=True)
     relation_type = serializers.CharField(read_only=True)
     state_id = serializers.UUIDField(source="related_issue.state.id", read_only=True)
-    priority = serializers.CharField(source="related_issue.priority", read_only=True)
+    priority = PriorityField(source="related_issue.priority", read_only=True)
     assignee_ids = serializers.ListField(
         child=serializers.PrimaryKeyRelatedField(queryset=User.objects.all()),
         write_only=True,
@@ -477,7 +479,7 @@ class RelatedIssueSerializer(BaseSerializer):
     name = serializers.CharField(source="issue.name", read_only=True)
     relation_type = serializers.CharField(read_only=True)
     state_id = serializers.UUIDField(source="issue.state.id", read_only=True)
-    priority = serializers.CharField(source="issue.priority", read_only=True)
+    priority = PriorityField(source="issue.priority", read_only=True)
     assignee_ids = serializers.ListField(
         child=serializers.PrimaryKeyRelatedField(queryset=User.objects.all()),
         write_only=True,
@@ -885,7 +887,7 @@ class IssueListDetailSerializer(serializers.Serializer):
             "sort_order": instance.sort_order,
             "completed_at": instance.completed_at,
             "estimate_point": instance.estimate_point_id,
-            "priority": instance.priority,
+            "priority": float(instance.priority) if instance.priority is not None else 0.0,
             "start_date": instance.start_date,
             "target_date": instance.target_date,
             "sequence_id": instance.sequence_id,
@@ -925,7 +927,7 @@ class IssueListDetailSerializer(serializers.Serializer):
                             "name": related_issue.name,
                             "relation_type": relation.relation_type,
                             "state_id": related_issue.state_id,
-                            "priority": related_issue.priority,
+                            "priority": float(related_issue.priority) if related_issue.priority is not None else 0.0,
                             "created_by": related_issue.created_by_id,
                             "created_at": related_issue.created_at,
                             "updated_at": related_issue.updated_at,
@@ -950,7 +952,7 @@ class IssueListDetailSerializer(serializers.Serializer):
                             "name": issue.name,
                             "relation_type": relation.relation_type,
                             "state_id": issue.state_id,
-                            "priority": issue.priority,
+                            "priority": float(issue.priority) if issue.priority is not None else 0.0,
                             "created_by": issue.created_by_id,
                             "created_at": issue.created_at,
                             "updated_at": issue.updated_at,

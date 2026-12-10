@@ -46,6 +46,7 @@ import { GroupDragOverlay } from "../group-drag-overlay";
 import type { TRenderQuickActions } from "../list/list-view-types";
 import { KanbanQuickAddIssueButton, QuickAddIssueRoot } from "../quick-add";
 import { KanbanIssueBlocksList } from "./blocks-list";
+import { normalizePriority } from "@plane/constants";
 
 interface IKanbanGroup {
   groupId: string;
@@ -211,7 +212,7 @@ export const KanbanGroup = observer(function KanbanGroup(props: IKanbanGroup) {
       } else if (groupByKey === "issue_type" && groupValue != "None") {
         preloadedData = { ...preloadedData, type_id: groupValue };
       } else if (groupByKey === "priority") {
-        preloadedData = { ...preloadedData, priority: groupValue };
+        preloadedData = { ...preloadedData, priority: normalizePriority(groupValue) };
       } else if (groupByKey === "cycle") {
         preloadedData = { ...preloadedData, cycle_id: groupValue };
       } else if (groupByKey === "module") {
@@ -233,7 +234,7 @@ export const KanbanGroup = observer(function KanbanGroup(props: IKanbanGroup) {
       } else if (subGroupByKey === "issue_type" && subGroupValue != "None") {
         preloadedData = { ...preloadedData, type_id: subGroupValue };
       } else if (subGroupByKey === "priority") {
-        preloadedData = { ...preloadedData, priority: subGroupValue };
+        preloadedData = { ...preloadedData, priority: normalizePriority(subGroupValue) };
       } else if (subGroupByKey === "cycle") {
         preloadedData = { ...preloadedData, cycle_id: subGroupValue };
       } else if (subGroupByKey === "module") {

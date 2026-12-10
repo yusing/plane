@@ -7,6 +7,7 @@
 // plane package imports
 import type { ChartYAxisMetric, IState } from "@plane/types";
 import { ChartXAxisProperty } from "@plane/types";
+import { getPriorityTone } from "@plane/constants";
 
 interface ParamsProps {
   x_axis: ChartXAxisProperty;
@@ -24,14 +25,15 @@ export const generateBarColor = (
   let color = baseColors[0];
   // Priority
   if (params.x_axis === ChartXAxisProperty.PRIORITY) {
+    const tone = getPriorityTone(value);
     color =
-      value === "urgent"
+      tone === "urgent"
         ? "#ef4444"
-        : value === "high"
+        : tone === "high"
           ? "#f97316"
-          : value === "medium"
+          : tone === "medium"
             ? "#eab308"
-            : value === "low"
+            : tone === "low"
               ? "#22c55e"
               : "#ced4da";
   }

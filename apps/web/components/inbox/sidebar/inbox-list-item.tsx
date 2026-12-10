@@ -24,6 +24,7 @@ import { useProjectInbox } from "@/hooks/store/use-project-inbox";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // local imports
 import { InboxIssueStatus } from "../inbox-issue-status";
+import { formatPriority } from "@plane/constants";
 
 type InboxIssueListItemProps = {
   workspaceSlug: string;
@@ -92,10 +93,10 @@ export const InboxIssueListItem = observer(function InboxIssueListItem(props: In
 
               <div className="rounded-full border-2 border-strong-1" />
 
-              {issue.priority && (
+              {issue.priority !== null && issue.priority !== undefined && (
                 <Tooltip
                   label={t("common.tooltip.priority", {
-                    value: issue.priority === "none" ? t("common.none") : t(`issue.priority.${issue.priority}`),
+                    value: formatPriority(issue.priority),
                   })}
                 >
                   <PriorityIcon priority={issue.priority} />

@@ -6,7 +6,7 @@
 
 import { isNil } from "lodash-es";
 // types
-import { EIconSize, ISSUE_PRIORITIES } from "@plane/constants";
+import { EIconSize, PRIORITY_PRESETS, formatPriority } from "@plane/constants";
 import { CycleGroupIcon, PriorityIcon, StateGroupIcon } from "@plane/blocks/icons";
 import { CyclesOutline, ModuleOutline } from "@makeplane/propel/icons";
 import type {
@@ -130,10 +130,10 @@ const getStateColumns = (projectState: IStateStore): IGroupByColumn[] | undefine
 };
 
 const getPriorityColumns = () => {
-  const priorities = ISSUE_PRIORITIES;
+  const priorities = PRIORITY_PRESETS;
 
   return priorities.map((priority) => ({
-    id: priority.key,
+    id: formatPriority(priority.key),
     name: priority.title,
     icon: <PriorityIcon priority={priority?.key} />,
     payload: { priority: priority.key },
@@ -147,13 +147,13 @@ const getLabelsColumns = (label: IIssueLabelStore) => {
 
   const labels = [...storeLabels, { id: "None", name: "None", color: "#666" }];
 
-  return labels.map((label) => ({
-    id: label.id,
-    name: label.name,
+  return labels.map((item) => ({
+    id: item.id,
+    name: item.name,
     icon: (
-      <div className="h-[12px] w-[12px] rounded-full" style={{ backgroundColor: label.color ? label.color : "#666" }} />
+      <div className="h-[12px] w-[12px] rounded-full" style={{ backgroundColor: item.color ? item.color : "#666" }} />
     ),
-    payload: label?.id === "None" ? {} : { label_ids: [label.id] },
+    payload: item?.id === "None" ? {} : { label_ids: [item.id] },
   }));
 };
 
@@ -162,17 +162,13 @@ const getAssigneeColumns = (member: IIssueMemberStore) => {
 
   if (!members) return;
 
-  const assigneeColumns: any = members.map((member) => ({
-    id: member.id,
-    name: member?.member__display_name || "",
+  const assigneeColumns: any = members.map((item) => ({
+    id: item.id,
+    name: item?.member__display_name || "",
     icon: (
-      <Avatar
-        size="xs"
-        alt={member?.member__display_name}
-        fallback={member?.member__display_name?.[0]?.toUpperCase()}
-      />
+      <Avatar size="xs" alt={item?.member__display_name} fallback={item?.member__display_name?.[0]?.toUpperCase()} />
     ),
-    payload: { assignee_ids: [member.id] },
+    payload: { assignee_ids: [item.id] },
   }));
 
   assigneeColumns.push({ id: "None", name: "None", icon: <Avatar size="xs" />, payload: {} });
@@ -185,15 +181,11 @@ const getCreatedByColumns = (member: IIssueMemberStore) => {
 
   if (!members) return;
 
-  return members.map((member) => ({
-    id: member.id,
-    name: member?.member__display_name || "",
+  return members.map((item) => ({
+    id: item.id,
+    name: item?.member__display_name || "",
     icon: (
-      <Avatar
-        size="xs"
-        alt={member?.member__display_name}
-        fallback={member?.member__display_name?.[0]?.toUpperCase()}
-      />
+      <Avatar size="xs" alt={item?.member__display_name} fallback={item?.member__display_name?.[0]?.toUpperCase()} />
     ),
     payload: {},
   }));

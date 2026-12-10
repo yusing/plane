@@ -5,9 +5,8 @@
  */
 
 // plane imports
-import type { TIssuePriorities } from "@plane/constants";
 import { ISSUE_PRIORITIES } from "@plane/constants";
-import type { TFilterProperty, TSupportedOperators } from "@plane/types";
+import type { TFilterProperty, TIssuePriorities, TSupportedOperators } from "@plane/types";
 import { EQUALITY_OPERATOR, COLLECTION_OPERATOR } from "@plane/types";
 // local imports
 import type { TCreateFilterConfigParams, IFilterIconConfig, TCreateFilterConfig } from "../../../rich-filters";
@@ -32,7 +31,7 @@ export const getPriorityMultiSelectConfig = (
   getMultiSelectConfig<{ key: TIssuePriorities; title: string }, TIssuePriorities, TIssuePriorities>(
     {
       items: ISSUE_PRIORITIES,
-      getId: (priority) => priority.key,
+      getId: (priority) => priority.title,
       getLabel: (priority) => priority.title,
       getValue: (priority) => priority.key,
       getIconData: (priority) => priority.key,

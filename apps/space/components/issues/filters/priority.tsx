@@ -7,7 +7,7 @@
 import React, { useState } from "react";
 import { observer } from "mobx-react";
 // plane imports
-import { ISSUE_PRIORITY_FILTERS } from "@plane/constants";
+import { ISSUE_PRIORITIES } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { PriorityIcon } from "@plane/blocks/icons";
 // local imports
@@ -30,7 +30,7 @@ export const FilterPriority = observer(function FilterPriority(props: Props) {
 
   const appliedFiltersCount = appliedFilters?.length ?? 0;
 
-  const filteredOptions = ISSUE_PRIORITY_FILTERS.filter((p) => p.key.includes(searchQuery.toLowerCase()));
+  const filteredOptions = ISSUE_PRIORITIES.filter((p) => p.title.includes(searchQuery.trim()));
 
   return (
     <>
@@ -44,11 +44,11 @@ export const FilterPriority = observer(function FilterPriority(props: Props) {
           {filteredOptions.length > 0 ? (
             filteredOptions.map((priority) => (
               <FilterOption
-                key={priority.key}
-                isChecked={appliedFilters?.includes(priority.key) ? true : false}
-                onClick={() => handleUpdate(priority.key)}
+                key={priority.title}
+                isChecked={Boolean(appliedFilters?.includes(priority.title))}
+                onClick={() => handleUpdate(priority.title)}
                 icon={<PriorityIcon priority={priority.key} className="h-3.5 w-3.5" />}
-                title={t(priority.titleTranslationKey)}
+                title={priority.title}
               />
             ))
           ) : (

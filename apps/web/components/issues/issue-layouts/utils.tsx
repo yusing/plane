@@ -27,7 +27,7 @@ import {
 } from "@makeplane/propel/icons";
 // plane types
 import { Avatar } from "@makeplane/propel/components/avatar";
-import { EIconSize, ISSUE_PRIORITIES, STATE_GROUPS } from "@plane/constants";
+import { EIconSize, PRIORITY_PRESETS, STATE_GROUPS, formatPriority, normalizePriority } from "@plane/constants";
 import { Logo } from "@plane/blocks/emoji-icon-picker";
 import type { ISvgIcons } from "@plane/blocks/icons";
 import { CycleGroupIcon, PriorityIcon, StateGroupIcon } from "@plane/blocks/icons";
@@ -293,14 +293,23 @@ const getStateGroupColumns = (): IGroupByColumn[] => {
 };
 
 const getPriorityColumns = (): IGroupByColumn[] => {
-  const priorities = ISSUE_PRIORITIES;
-  // map priorities to group by columns
-  return priorities.map((priority) => ({
-    id: priority.key,
-    name: priority.title,
-    icon: <PriorityIcon priority={priority?.key} />,
-    payload: { priority: priority.key },
-  }));
+  const valueSet = new Set<number>(PRIORITY_PRESETS.map((p) => p.key));
+  const issuesMap = store.issue.issues.issuesMap;
+  if (issuesMap) {
+    Object.values(issuesMap).forEach((issue) => {
+      if (issue && issue.priority !== null && issue.priority !== undefined) {
+        valueSet.add(normalizePriority(issue.priority));
+      }
+    });
+  }
+  return Array.from(valueSet)
+    .toSorted((a, b) => b - a)
+    .map((priority) => ({
+      id: formatPriority(priority),
+      name: formatPriority(priority),
+      icon: <PriorityIcon priority={priority} />,
+      payload: { priority },
+    }));
 };
 
 const getLabelsColumns = ({ isWorkspaceLevel }: TGetColumns): IGroupByColumn[] => {

@@ -4,43 +4,48 @@
  * See the LICENSE file for details.
  */
 
-import { ISSUE_PRIORITIES } from "@plane/constants";
-import { useTranslation } from "@plane/i18n";
+import { useEffect, useState } from "react";
+import { Popover as BasePopover } from "@base-ui/react/popover";
+import { Tooltip } from "@makeplane/propel/components/tooltip";
+import {
+  DEFAULT_PRIORITY,
+  PRIORITY_MAX,
+  PRIORITY_MIN,
+  PRIORITY_PRESETS,
+  PRIORITY_STEP,
+  formatPriority,
+  normalizePriority,
+} from "@plane/constants";
 import { PriorityIcon } from "../icons/priority-icon";
 import type { TIssuePriorities } from "@plane/types";
-import { Select } from "../select/select";
+import { cn } from "@plane/utils";
+import { SelectTriggerChrome } from "../select/trigger-chrome";
 import type { SelectTooltip, SelectVariant } from "../select/types";
 
-/** A single priority the picker offers. Sourced from the hardcoded `ISSUE_PRIORITIES` list. */
+/** A single priority option. */
 export type PriorityOption = {
   key: TIssuePriorities;
   title: string;
 };
 
 export type PrioritySelectProps = {
-  /** Selected priority key (`null` / `undefined` when none). */
+  /** Selected numeric priority in [0, 10] with 0.1 step (null / undefined defaults to 0.0). */
   value: TIssuePriorities | null | undefined;
-  /** Emits the next priority key. */
+  /** Emits the next numeric priority. */
   onChange: (value: TIssuePriorities) => void;
-  /** Controls trigger chrome, button sizing, and arrow visibility. Use `icon-*` for prepend-only. */
+  /** Controls trigger chrome, button sizing, and arrow visibility. Use icon-* for prepend-only. */
   variant: SelectVariant;
   disabled?: boolean;
   placeholder?: string;
   onClose?: () => void;
   className?: string;
   tooltip?: SelectTooltip;
-  /** Forwarded to the trigger as `data-testid` — value-agnostic e2e selector. */
+  /** Forwarded to the trigger as data-testid — value-agnostic e2e selector. */
   testId?: string;
-  /** Tab order of the trigger, for forms that sequence focus explicitly (e.g. the work item create modal). */
+  /** Tab order of the trigger, for forms that sequence focus explicitly. */
   tabIndex?: number;
 };
 
-/**
- * Presentational priority picker built on the generic single-select `Select`. Unlike the other
- * property selects it owns its (hardcoded) option list — `ISSUE_PRIORITIES` — so it takes no
- * `getValues`. The client supplies only the selected key, an `onChange` that persists it, and the
- * trigger chrome via `variant`.
- */
 export function PrioritySelect(props: PrioritySelectProps) {
   const {
     value,
@@ -54,46 +59,175 @@ export function PrioritySelect(props: PrioritySelectProps) {
     testId,
     tabIndex,
   } = props;
-  const { t } = useTranslation();
 
-  const selected = value ? (ISSUE_PRIORITIES.find((priority) => priority.key === value) ?? null) : null;
+  const current = normalizePriority(value ?? DEFAULT_PRIORITY);
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<number>(current);
+  const [inputText, setInputText] = useState<string>(formatPriority(current));
 
-  // Priority titles are shipped as English strings; prefer the localized copy keyed off `key`.
-  const labelOf = (option: PriorityOption) => t(option.key) || option.title;
+  useEffect(() => {
+    if (!open) {
+      setDraft(current);
+      setInputText(formatPriority(current));
+    }
+  }, [current, open]);
+
+  const commit = (next: number, closeAfter = false) => {
+    const normalized = normalizePriority(next);
+    setDraft(normalized);
+    setInputText(formatPriority(normalized));
+    if (normalized !== current) {
+      onChange(normalized);
+    }
+    if (closeAfter) {
+      setOpen(false);
+      onClose?.();
+    }
+  };
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && open) {
+      const parsed = Number(inputText);
+      if (Number.isFinite(parsed)) {
+        const normalized = normalizePriority(parsed);
+        if (normalized !== current) onChange(normalized);
+      }
+      onClose?.();
+    }
+    setOpen(nextOpen);
+  };
+
+  const formatted = formatPriority(current);
+  const tooltipOverride = typeof tooltip === "object" ? tooltip : undefined;
+  const tooltipLabel = tooltipOverride?.heading ? `${tooltipOverride.heading}: ${formatted}` : formatted;
+
+  const triggerNode = (
+    <SelectTriggerChrome
+      type="button"
+      variant={variant}
+      isActive={open}
+      disabled={disabled}
+      tabIndex={tabIndex}
+      className={className}
+      data-testid={testId}
+      prependIcon={<PriorityIcon priority={current} />}
+      label={formatted || placeholder}
+    >
+      <span className="min-w-0 grow truncate text-left tabular-nums">{formatted}</span>
+    </SelectTriggerChrome>
+  );
+
+  if (disabled) {
+    return tooltip ? (
+      <Tooltip label={tooltipLabel} layout="stacked">
+        {triggerNode}
+      </Tooltip>
+    ) : (
+      triggerNode
+    );
+  }
 
   return (
-    <Select<PriorityOption>
-      getValues={() => ISSUE_PRIORITIES}
-      value={selected}
-      onChange={(key) => onChange((key || "none") as TIssuePriorities)}
-      disabled={disabled}
-      placeholder={placeholder}
-      showSearch={false}
-      onClose={onClose}
-      pinSelected={false}
-      getOptionValue={(option) => option.key}
-      getOptionLabel={labelOf}
-      getOptionIcon={(option) => <PriorityIcon priority={option.key} className="size-4" />}
-    >
-      <Select.Trigger<PriorityOption>
-        disabled={disabled}
-        variant={variant}
-        tabIndex={tabIndex}
-        className={className}
-        data-testid={testId}
-        prependIcon={(priorities) => {
-          const priority = priorities[0]?.key ?? "none";
-          return <PriorityIcon priority={priority} />;
-        }}
-        label={(priorities) => (priorities[0] ? labelOf(priorities[0]) : placeholder)}
-        tooltip={tooltip}
-      >
-        {(priorities) => {
-          const priority = priorities[0];
-          const label = priority ? labelOf(priority) : placeholder;
-          return (!!priority || !!placeholder) && <span className="min-w-0 grow truncate text-left">{label}</span>;
-        }}
-      </Select.Trigger>
-    </Select>
+    <BasePopover.Root open={open} onOpenChange={handleOpenChange}>
+      {tooltip ? (
+        <Tooltip label={tooltipLabel} layout="stacked" disabled={open}>
+          <BasePopover.Trigger render={triggerNode} />
+        </Tooltip>
+      ) : (
+        <BasePopover.Trigger render={triggerNode} />
+      )}
+      <BasePopover.Portal>
+        <BasePopover.Positioner sideOffset={6} align="start" className="z-50">
+          <BasePopover.Popup
+            className="w-60 rounded-lg border border-subtle bg-layer-1 p-3 shadow-raised-200 outline-none"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-body-xs-medium text-secondary">
+                <PriorityIcon priority={draft} className="size-4" />
+                <span>Priority</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  className="flex h-6 w-6 items-center justify-center rounded border border-subtle bg-layer-2 text-body-xs-medium text-secondary hover:bg-layer-2-hover"
+                  onClick={() => commit(draft - PRIORITY_STEP)}
+                  aria-label="Decrease priority by 0.1"
+                >
+                  -
+                </button>
+                <input
+                  type="number"
+                  min={PRIORITY_MIN}
+                  max={PRIORITY_MAX}
+                  step={PRIORITY_STEP}
+                  value={inputText}
+                  onChange={(e) => {
+                    setInputText(e.target.value);
+                    const parsed = Number(e.target.value);
+                    if (Number.isFinite(parsed)) {
+                      setDraft(normalizePriority(parsed));
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      const parsed = Number(inputText);
+                      commit(Number.isFinite(parsed) ? parsed : draft, true);
+                    } else if (e.key === "Escape") {
+                      setOpen(false);
+                    }
+                  }}
+                  className="h-6 w-16 rounded border border-subtle bg-layer-2 px-1.5 text-center text-body-xs-medium text-primary tabular-nums outline-none focus:border-accent-strong"
+                  aria-label="Priority value"
+                />
+                <button
+                  type="button"
+                  className="flex h-6 w-6 items-center justify-center rounded border border-subtle bg-layer-2 text-body-xs-medium text-secondary hover:bg-layer-2-hover"
+                  onClick={() => commit(draft + PRIORITY_STEP)}
+                  aria-label="Increase priority by 0.1"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            <input
+              type="range"
+              min={PRIORITY_MIN}
+              max={PRIORITY_MAX}
+              step={PRIORITY_STEP}
+              value={draft}
+              onChange={(e) => {
+                const next = normalizePriority(Number(e.target.value));
+                setDraft(next);
+                setInputText(formatPriority(next));
+              }}
+              onMouseUp={() => commit(draft)}
+              onTouchEnd={() => commit(draft)}
+              onKeyUp={() => commit(draft)}
+              className="accent-accent-primary w-full cursor-pointer"
+              aria-label="Priority slider"
+            />
+            <div className="mt-2.5 flex items-center justify-between gap-1">
+              {[...PRIORITY_PRESETS].toReversed().map((preset) => (
+                <button
+                  key={preset.key}
+                  type="button"
+                  onClick={() => commit(preset.key, true)}
+                  className={cn(
+                    "flex-1 rounded px-1.5 py-1 text-caption-sm-medium tabular-nums transition-colors",
+                    draft === preset.key
+                      ? "bg-accent-primary text-on-color"
+                      : "bg-layer-2 text-secondary hover:bg-layer-2-hover"
+                  )}
+                >
+                  {preset.title}
+                </button>
+              ))}
+            </div>
+          </BasePopover.Popup>
+        </BasePopover.Positioner>
+      </BasePopover.Portal>
+    </BasePopover.Root>
   );
 }

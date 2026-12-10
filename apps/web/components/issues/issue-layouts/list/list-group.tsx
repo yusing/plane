@@ -46,6 +46,7 @@ import {
 import { IssueBlocksList } from "./blocks-list";
 import { HeaderGroupByCard } from "./headers/group-by-card";
 import type { TRenderQuickActions } from "./list-view-types";
+import { normalizePriority } from "@plane/constants";
 
 interface Props {
   groupIssueIds: string[] | undefined;
@@ -159,7 +160,7 @@ export const ListGroup = observer(function ListGroup(props: Props) {
       } else if (groupByKey === "issue_type" && value != "None") {
         preloadedData = { ...preloadedData, type_id: value };
       } else if (groupByKey === "priority") {
-        preloadedData = { ...preloadedData, priority: value };
+        preloadedData = { ...preloadedData, priority: normalizePriority(value) };
       } else if (groupByKey === "labels" && value != "None") {
         preloadedData = { ...preloadedData, label_ids: [value] };
       } else if (groupByKey === "assignees" && value != "None") {

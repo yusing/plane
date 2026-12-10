@@ -4,23 +4,18 @@
 
 # Django imports
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
 # Module imports
 from plane.utils.html_processor import strip_tags
+from plane.utils.priority import PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, validate_priority_step
 
 from .workspace import WorkspaceBaseModel
 
 
 class DraftIssue(WorkspaceBaseModel):
-    PRIORITY_CHOICES = (
-        ("urgent", "Urgent"),
-        ("high", "High"),
-        ("medium", "Medium"),
-        ("low", "Low"),
-        ("none", "None"),
-    )
     parent = models.ForeignKey(
         "db.Issue",
         on_delete=models.CASCADE,
@@ -47,11 +42,12 @@ class DraftIssue(WorkspaceBaseModel):
     description_html = models.TextField(blank=True, default="<p></p>")
     description_stripped = models.TextField(blank=True, null=True)
     description_binary = models.BinaryField(null=True)
-    priority = models.CharField(
-        max_length=30,
-        choices=PRIORITY_CHOICES,
+    priority = models.DecimalField(
+        max_digits=3,
+        decimal_places=1,
         verbose_name="Issue Priority",
-        default="none",
+        default=PRIORITY_DEFAULT,
+        validators=[MinValueValidator(PRIORITY_MIN), MaxValueValidator(PRIORITY_MAX), validate_priority_step],
     )
     start_date = models.DateField(null=True, blank=True)
     target_date = models.DateField(null=True, blank=True)

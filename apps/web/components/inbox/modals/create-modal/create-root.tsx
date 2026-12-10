@@ -39,6 +39,7 @@ import { FileService } from "@/services/file.service";
 import { InboxIssueDescription } from "./issue-description";
 import { InboxIssueProperties } from "./issue-properties";
 import { InboxIssueTitle } from "./issue-title";
+import { DEFAULT_PRIORITY, normalizePriority } from "@plane/constants";
 
 const fileService = new FileService();
 
@@ -54,7 +55,7 @@ export const defaultIssueData: Partial<TIssue> = {
   id: undefined,
   name: "",
   description_html: "",
-  priority: "none",
+  priority: DEFAULT_PRIORITY,
   state_id: "",
   label_ids: [],
   assignee_ids: [],
@@ -142,7 +143,7 @@ export const InboxIssueCreateRoot = observer(function InboxIssueCreateRoot(props
     const payload: Partial<TIssue> = {
       name: formData.name || "",
       description_html: formData.description_html || "<p></p>",
-      priority: formData.priority || "none",
+      priority: normalizePriority(formData.priority),
       state_id: formData.state_id || "",
       label_ids: formData.label_ids || [],
       assignee_ids: formData.assignee_ids || [],

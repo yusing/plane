@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.db.models import Q, Count, OuterRef, Func, F, Prefetch, Subquery
 from django.core.serializers.json import DjangoJSONEncoder
 from django.contrib.postgres.aggregates import ArrayAgg
+from plane.utils.priority import PRIORITY_DEFAULT, parse_priority
 from django.contrib.postgres.fields import ArrayField
 from django.db.models import Value, UUIDField
 from django.db.models.functions import Coalesce
@@ -232,13 +233,9 @@ class IntakeIssueViewSet(BaseViewSet):
             return Response({"error": "Name is required"}, status=status.HTTP_400_BAD_REQUEST)
 
         # Check for valid priority
-        if request.data.get("issue", {}).get("priority", "none") not in [
-            "low",
-            "medium",
-            "high",
-            "urgent",
-            "none",
-        ]:
+        try:
+            parse_priority(request.data.get("issue", {}).get("priority", PRIORITY_DEFAULT))
+        except ValueError:
             return Response({"error": "Invalid priority"}, status=status.HTTP_400_BAD_REQUEST)
 
         project = Project.objects.get(pk=project_id)
@@ -640,3 +637,4 @@ class IntakeWorkItemDescriptionVersionEndpoint(BaseAPIView):
             ),
         )
         return Response(paginated_data, status=status.HTTP_200_OK)
+

@@ -20,7 +20,7 @@ export type TDisplayFilters = {
 
 export type TFilters = {
   state: TStateGroups[];
-  priority: TIssuePriorities[];
+  priority: string[];
   labels: string[];
 };
 

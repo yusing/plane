@@ -10,15 +10,11 @@ from dateutil.relativedelta import relativedelta
 
 # Django imports
 from django.db.models import (
-    Case,
     Count,
     F,
     Func,
-    IntegerField,
     OuterRef,
     Q,
-    Value,
-    When,
     Subquery,
 )
 from django.db.models.fields import DateField
@@ -456,8 +452,6 @@ class WorkspaceUserProfileStatsEndpoint(BaseAPIView):
             .order_by("state_group")
         )
 
-        priority_order = ["urgent", "high", "medium", "low", "none"]
-
         priority_distribution = (
             Issue.issue_objects.filter(
                 (Q(assignees__in=[user_id]) & Q(issue_assignee__deleted_at__isnull=True)),
@@ -468,14 +462,7 @@ class WorkspaceUserProfileStatsEndpoint(BaseAPIView):
             .values("priority")
             .annotate(priority_count=Count("priority"))
             .filter(priority_count__gte=1)
-            .annotate(
-                priority_order=Case(
-                    *[When(priority=p, then=Value(i)) for i, p in enumerate(priority_order)],
-                    default=Value(len(priority_order)),
-                    output_field=IntegerField(),
-                )
-            )
-            .order_by("priority_order")
+            .order_by("-priority")
         )
 
         created_issues = (

@@ -4,8 +4,8 @@
  * See the LICENSE file for details.
  */
 
-import { uniq, orderBy, isEmpty, indexOf, groupBy, cloneDeep, set } from "lodash-es";
-import { ALL_ISSUES, EIssueFilterType, FILTER_TO_ISSUE_MAP, ISSUE_PRIORITIES } from "@plane/constants";
+import { uniq, orderBy, isEmpty, groupBy, cloneDeep, set } from "lodash-es";
+import { ALL_ISSUES, EIssueFilterType, FILTER_TO_ISSUE_MAP, formatPriority, normalizePriority } from "@plane/constants";
 import type {
   IIssueDisplayFilterOptions,
   IIssueDisplayProperties,
@@ -295,9 +295,13 @@ export const getOrderedWorkItems = (workItems: TIssue[], orderByKey: TIssueOrder
       );
 
     case "-priority": {
-      const sortArray = ISSUE_PRIORITIES.map((i) => i.key);
       return getIssueIds(
-        orderBy(workItems, (currentIssue: TIssue) => indexOf(sortArray, currentIssue?.priority), ["asc"])
+        orderBy(workItems, (currentIssue: TIssue) => normalizePriority(currentIssue?.priority), ["desc"])
+      );
+    }
+    case "priority": {
+      return getIssueIds(
+        orderBy(workItems, (currentIssue: TIssue) => normalizePriority(currentIssue?.priority), ["asc"])
       );
     }
     default:
@@ -318,14 +322,14 @@ export const getGroupedWorkItemIds = (
   }
 
   // Get the default key for the group by key
-  const getDefaultGroupKey = (groupByKey: TIssueGroupByOptions) => {
-    switch (groupByKey) {
+  const getDefaultGroupKey = (key: TIssueGroupByOptions) => {
+    switch (key) {
       case "state_detail.group":
         return "state__group";
       case null:
         return null;
       default:
-        return ISSUE_GROUP_BY_KEY[groupByKey];
+        return ISSUE_GROUP_BY_KEY[key];
     }
   };
 
@@ -333,10 +337,13 @@ export const getGroupedWorkItemIds = (
   const groupKey = getDefaultGroupKey(groupByKey);
   const groupedWorkItems = groupBy(workItems, (item) => {
     const value = groupKey ? item[groupKey] : null;
+    if (groupByKey === "priority") {
+      return formatPriority(value as number | null | undefined);
+    }
     if (Array.isArray(value)) {
       if (value.length === 0) return "None";
       // Sort & join to build deterministic set-like key
-      return value.slice().sort().join(",");
+      return value.slice().toSorted().join(",");
     }
     return value ?? "None";
   });

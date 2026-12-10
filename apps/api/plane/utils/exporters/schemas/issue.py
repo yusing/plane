@@ -95,7 +95,7 @@ class IssueExportSchema(ExportSchema):
     sequence_id = NumberField(source="sequence_id", label="Sequence ID")
     name = StringField(source="name", label="Name")
     description = StringField(source="description_stripped", label="Description")
-    priority = StringField(source="priority", label="Priority")
+    priority = NumberField(source="priority", label="Priority")
     start_date = DateField(source="start_date", label="Start Date")
     target_date = DateField(source="target_date", label="Target Date")
     state_name = StringField(label="State")

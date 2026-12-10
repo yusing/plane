@@ -9,6 +9,7 @@ import json
 from django.utils import timezone
 from django.db.models import Q, OuterRef, Func, F, Prefetch
 from django.core.serializers.json import DjangoJSONEncoder
+from plane.utils.priority import PRIORITY_DEFAULT, parse_priority
 
 # Third party imports
 from rest_framework import status
@@ -130,13 +131,9 @@ class IntakeIssuePublicViewSet(BaseViewSet):
             return Response({"error": "Name is required"}, status=status.HTTP_400_BAD_REQUEST)
 
         # Check for valid priority
-        if request.data.get("issue", {}).get("priority", "none") not in [
-            "low",
-            "medium",
-            "high",
-            "urgent",
-            "none",
-        ]:
+        try:
+            parsed_priority = parse_priority(request.data.get("issue", {}).get("priority", PRIORITY_DEFAULT))
+        except ValueError:
             return Response({"error": "Invalid priority"}, status=status.HTTP_400_BAD_REQUEST)
 
         # get the triage state
@@ -165,7 +162,7 @@ class IntakeIssuePublicViewSet(BaseViewSet):
             name=request.data.get("issue", {}).get("name"),
             description_json=request.data.get("issue", {}).get("description_json", {}),
             description_html=safe_description_html,
-            priority=request.data.get("issue", {}).get("priority", "low"),
+            priority=parsed_priority,
             project_id=project_deploy_board.project_id,
             state_id=triage_state.id,
         )
@@ -300,3 +297,4 @@ class IntakeIssuePublicViewSet(BaseViewSet):
 
         intake_issue.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+

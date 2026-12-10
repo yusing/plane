@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Union
 
 from dateutil.parser import parse as dateutil_parse
+from plane.utils.priority import parse_priority
 
 
 class LegacyToRichFiltersConverter:
@@ -45,7 +46,6 @@ class LegacyToRichFiltersConverter:
     # Default valid choices for choice fields
     DEFAULT_VALID_CHOICES = {
         "state_group": ["backlog", "unstarted", "started", "completed", "cancelled"],
-        "priority": ["urgent", "high", "medium", "low", "none"],
     }
 
     # Default date fields
@@ -188,6 +188,12 @@ class LegacyToRichFiltersConverter:
         """Validate a single value based on field type"""
         if rich_field_name in self.UUID_FIELDS:
             return self._validate_uuid(value)
+        elif rich_field_name == "priority":
+            try:
+                parse_priority(value)
+                return True
+            except ValueError:
+                return False
         elif rich_field_name in self.VALID_CHOICES:
             return self._validate_choice(rich_field_name, value)
         elif rich_field_name in self.DATE_FIELDS:

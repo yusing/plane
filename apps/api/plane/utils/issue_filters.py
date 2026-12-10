@@ -7,6 +7,7 @@ import uuid
 from datetime import timedelta
 
 from django.utils import timezone
+from plane.utils.priority import parse_priority
 
 # The date from pattern
 pattern = re.compile(r"\d+_(weeks|months)$")
@@ -121,12 +122,27 @@ def filter_estimate_point(params, issue_filter, method, prefix=""):
 
 def filter_priority(params, issue_filter, method, prefix=""):
     if method == "GET":
-        priorities = [item for item in params.get("priority").split(",") if item != "null"]
-        if len(priorities) and "" not in priorities:
-            issue_filter[f"{prefix}priority__in"] = priorities
+        raw_priorities = [item.strip() for item in params.get("priority").split(",") if item.strip() and item != "null"]
+        parsed = []
+        for item in raw_priorities:
+            try:
+                parsed.append(parse_priority(item))
+            except ValueError:
+                continue
+        if parsed:
+            issue_filter[f"{prefix}priority__in"] = parsed
     else:
         if params.get("priority", None) and len(params.get("priority")) and params.get("priority") != "null":
-            issue_filter[f"{prefix}priority__in"] = params.get("priority")
+            raw_list = params.get("priority")
+            if isinstance(raw_list, (list, tuple)):
+                parsed = []
+                for item in raw_list:
+                    try:
+                        parsed.append(parse_priority(item))
+                    except ValueError:
+                        continue
+                if parsed:
+                    issue_filter[f"{prefix}priority__in"] = parsed
     return issue_filter
 
 
@@ -481,3 +497,4 @@ def issue_filters(query_params, method, prefix=""):
             func = value
             func(query_params, issue_filter, method, prefix)
     return issue_filter
+

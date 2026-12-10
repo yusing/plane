@@ -8,6 +8,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.db.models import Q, UUIDField, Value, F, Case, When, JSONField, CharField
 from django.db.models.functions import Cast, Coalesce, JSONObject, Concat
 from django.db.models import QuerySet
+from plane.utils.priority import PRIORITY_PRESETS
 
 from typing import List, Optional, Dict, Any, Union
 
@@ -213,7 +214,12 @@ def issue_group_values(
     if field == "project_id":
         return list(Project.objects.filter(workspace__slug=slug, id=project_id).values_list("id", flat=True))
     if field == "priority":
-        return ["low", "medium", "high", "urgent", "none"]
+        existing = set()
+        if queryset is not None:
+            qs = queryset.filter(project_id=project_id) if project_id else queryset
+            existing = set(qs.values_list("priority", flat=True).distinct())
+        combined = sorted((existing | set(PRIORITY_PRESETS)) - {None}, reverse=True)
+        return [str(p) for p in combined]
     if field == "state__group":
         return ["backlog", "unstarted", "started", "completed", "cancelled"]
     if field == "target_date":
@@ -237,3 +243,4 @@ def issue_group_values(
             return list(queryset)
 
     return []
+

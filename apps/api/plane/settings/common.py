@@ -149,6 +149,7 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "plane.authentication.adapter.exception.auth_exception_handler",
     # Preserve original Django URL parameter names (pk) instead of converting to 'id'
     "SCHEMA_COERCE_PATH_PK": False,
+    "COERCE_DECIMAL_TO_STRING": False,
 }
 
 # Number of reverse proxies in front of the API. DRF throttles use it to pick the

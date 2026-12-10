@@ -9,11 +9,11 @@ import { useTranslation } from "@plane/i18n";
 import { CloseOutline } from "@makeplane/propel/icons";
 import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
-import type { TIssuePriorities } from "@plane/blocks/icons";
+import { formatPriority } from "@plane/constants";
 
 type Props = {
   handleRemove: (val: string) => void;
-  values: TIssuePriorities[];
+  values: string[];
 };
 
 export function AppliedPriorityFilters(props: Props) {
@@ -22,20 +22,23 @@ export function AppliedPriorityFilters(props: Props) {
 
   return (
     <>
-      {values?.map((priority) => (
-        <div key={priority} className="flex items-center gap-1 rounded-sm bg-layer-3 p-1 text-caption-sm-regular">
-          <PriorityIcon priority={priority} className={`h-3 w-3`} />
-          {priority}
-          <IconButton
-            variant="ghost"
-            size="xs"
-            aria-label={`${t("common.remove")} ${priority}`}
-            showTooltip={false}
-            icon={<Icon icon={CloseOutline} />}
-            onClick={() => handleRemove(priority)}
-          />
-        </div>
-      ))}
+      {values?.map((priority) => {
+        const formatted = formatPriority(priority);
+        return (
+          <div key={priority} className="flex items-center gap-1 rounded-sm bg-layer-3 p-1 text-caption-sm-regular">
+            <PriorityIcon priority={priority} className="h-3 w-3" />
+            {formatted}
+            <IconButton
+              variant="ghost"
+              size="xs"
+              aria-label={`${t("common.remove")} ${formatted}`}
+              showTooltip={false}
+              icon={<Icon icon={CloseOutline} />}
+              onClick={() => handleRemove(priority)}
+            />
+          </div>
+        );
+      })}
     </>
   );
 }

@@ -4,8 +4,7 @@
 
 from django.db.models import Case, CharField, Min, Value, When
 
-# Custom ordering for priority and state
-PRIORITY_ORDER = ["urgent", "high", "medium", "low", "none"]
+# Custom ordering for state
 STATE_ORDER = ["backlog", "unstarted", "started", "completed", "cancelled"]
 
 # ---------------------------------------------------------------------------
@@ -165,13 +164,7 @@ def order_issue_queryset(issue_queryset, order_by_param="-created_at"):
     order_by_param = sanitize_order_by(order_by_param, ISSUE_ORDER_BY_ALLOWLIST, default="-created_at")
     # Priority Ordering
     if order_by_param == "priority" or order_by_param == "-priority":
-        issue_queryset = issue_queryset.annotate(
-            priority_order=Case(
-                *[When(priority=p, then=Value(i)) for i, p in enumerate(PRIORITY_ORDER)],
-                output_field=CharField(),
-            )
-        ).order_by("priority_order", "-created_at")
-        order_by_param = "priority_order" if order_by_param.startswith("-") else "-priority_order"
+        issue_queryset = issue_queryset.order_by(order_by_param, "-created_at")
     # State Ordering
     elif order_by_param in ["state__group", "-state__group"]:
         state_order = STATE_ORDER if order_by_param in ["state__name", "state__group"] else STATE_ORDER[::-1]
