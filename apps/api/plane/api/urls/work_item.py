@@ -93,6 +93,11 @@ old_url_patterns = [
 # New url patterns with work-items as the prefix
 new_url_patterns = [
     path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/archived-work-items/",
+        IssueArchiveUnarchiveAPIEndpoint.as_view(http_method_names=["get"]),
+        name="archived-work-item-list",
+    ),
+    path(
         "workspaces/<str:slug>/work-items/search/",
         IssueSearchEndpoint.as_view(http_method_names=["get"]),
         name="work-item-search",

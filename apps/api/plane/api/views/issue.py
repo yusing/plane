@@ -2812,6 +2812,34 @@ class IssueArchiveUnarchiveAPIEndpoint(BaseAPIView):
     model = Issue
     permission_classes = [ProjectMemberPermission]
 
+    @work_item_docs(
+        operation_id="list_archived_work_items",
+        summary="List archived work items",
+        parameters=[CURSOR_PARAMETER, PER_PAGE_PARAMETER, FIELDS_PARAMETER, EXPAND_PARAMETER],
+        responses={
+            200: create_paginated_response(
+                IssueSerializer,
+                "PaginatedArchivedWorkItemResponse",
+                "Paginated list of archived work items",
+                "Archived Work Items",
+            ),
+        },
+    )
+    def get(self, request, slug, project_id):
+        issues = Issue.objects.filter(
+            workspace__slug=slug, project_id=project_id, archived_at__isnull=False, is_draft=False
+        ).order_by("-archived_at", "id")
+        if is_restricted_guest(request.user.id, project_id, slug):
+            issues = issues.filter(created_by=request.user)
+        return self.paginate(
+            request=request,
+            queryset=issues,
+            total_count_queryset=issues,
+            on_results=lambda rows: IssueSerializer(
+                rows, many=True, fields=self.fields, expand=self.expand, context={"request": request}
+            ).data,
+        )
+
     def post(self, request, slug, project_id, pk):
         issue = Issue.issue_objects.get(workspace__slug=slug, project_id=project_id, pk=pk)
         signature = extract_signature(request)

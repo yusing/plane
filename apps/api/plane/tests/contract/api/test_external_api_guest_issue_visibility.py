@@ -22,6 +22,7 @@ from unittest import mock
 from uuid import uuid4
 
 import pytest
+from django.utils import timezone
 from rest_framework import status
 
 from plane.db.models import (
@@ -131,6 +132,23 @@ def _list_url(workspace, project):
 
 @pytest.mark.contract
 class TestWorkItemListGuestScope:
+    @pytest.mark.django_db
+    def test_archived_list_scopes_results_and_count(
+        self, guest_client, workspace, project, own_issue, foreign_issue
+    ):
+        url = f"/api/v1/workspaces/{workspace.slug}/projects/{project.id}/archived-work-items/"
+        Issue.objects.filter(id=foreign_issue.id).update(archived_at=timezone.now().date())
+        response = guest_client.get(url)
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["total_count"] == 0
+        assert response.data["results"] == []
+
+        Issue.objects.filter(id=own_issue.id).update(archived_at=timezone.now().date())
+        response = guest_client.get(url)
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["total_count"] == 1
+        assert [row["id"] for row in response.json()["results"]] == [str(own_issue.id)]
+
     @pytest.mark.django_db
     def test_guest_list_excludes_foreign_issue(self, guest_client, workspace, project, own_issue, foreign_issue):
         response = guest_client.get(_list_url(workspace, project))
