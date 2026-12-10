@@ -5,6 +5,7 @@
 import logging
 import re
 from datetime import datetime
+from decimal import Decimal
 
 from bs4 import BeautifulSoup
 
@@ -22,6 +23,23 @@ from plane.license.utils.instance_value import get_email_configuration
 from plane.settings.redis import redis_instance
 from plane.utils.email import generate_plain_text_from_html
 from plane.utils.exception_logger import log_exception
+from plane.utils.priority import LEGACY_PRIORITY_MAP, parse_priority
+
+
+def priority_badge_style(value):
+    try:
+        score = parse_priority(LEGACY_PRIORITY_MAP.get(value, value))
+    except ValueError:
+        return ""
+    if score >= 9:
+        return "background-color: #FFDBDC; color: #CE2C31;"
+    if score >= Decimal("6.7"):
+        return "background-color: #FFE2C7; color: #F04610;"
+    if score >= Decimal("3.4"):
+        return "background-color: #FEFBE9; color: #E2A336;"
+    if score > 0:
+        return "background-color: #E9F6E9; color: #2A7E3B;"
+    return ""
 
 
 def remove_unwanted_characters(input_text):
@@ -130,6 +148,11 @@ def create_payload(notification_data):
                             "%Y-%m-%d %H:%M:%S"
                         )
                     )
+
+    for changes in data.values():
+        if priority := changes.get("priority"):
+            priority["old_style"] = priority_badge_style(next(iter(priority.get("old_value", [])), None))
+            priority["new_style"] = priority_badge_style(next(reversed(priority.get("new_value", [])), None))
 
     return data
 

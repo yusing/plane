@@ -4,9 +4,12 @@
 
 from decimal import Decimal
 import pytest
+from bs4 import BeautifulSoup
+from django.template.loader import render_to_string
 
 from plane.api.serializers.issue import IssueSerializer as PublicIssueSerializer
 from plane.app.serializers.issue import IssueCreateSerializer, IssueFlatSerializer
+from plane.bgtasks.email_notification_task import create_payload
 from plane.bgtasks.issue_activities_task import track_priority
 from plane.db.models import Issue, Project, ProjectMember, State, Workspace, WorkspaceMember
 from plane.utils.filters.converters import LegacyToRichFiltersConverter
@@ -112,3 +115,26 @@ def test_issue_numeric_priority_ordering_grouping_and_serialization(create_user)
     )
     assert create_ser.is_valid(), create_ser.errors
     assert create_ser.validated_data["priority"] == Decimal("8.4")
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "before_color", "after_color"),
+    [
+        ("0.0", "0.1", None, "#E9F6E9"),
+        ("3.3", "3.4", "#E9F6E9", "#FEFBE9"),
+        ("6.6", "6.7", "#FEFBE9", "#FFE2C7"),
+        ("8.9", "9.0", "#FFE2C7", "#FFDBDC"),
+        ("urgent", "high", "#FFDBDC", "#FFE2C7"),
+    ],
+)
+def test_priority_email_badges(before, after, before_color, after_color):
+    activity = {"field": "priority", "old_value": before, "new_value": after, "activity_time": "2026-01-01T12:00:00Z"}
+    changes = create_payload({"actor": [{"issue_activity": activity}]})["actor"]
+    html = render_to_string("emails/notifications/issue-updates.html", {"data": [{"changes": changes}]})
+    badges = BeautifulSoup(html, "html.parser").find_all("p")
+    for label, color in [(before, before_color), (after, after_color)]:
+        badge = next(p for p in badges if p.get_text(strip=True) == label)
+        if color:
+            assert color in badge["style"]
+        else:
+            assert "background-color" not in badge["style"]
