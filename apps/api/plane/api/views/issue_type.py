@@ -76,9 +76,9 @@ class IssueTypeListCreateAPIEndpoint(BaseAPIView):
         is_default = bool(serializer.validated_data.get("is_default", False))
         with transaction.atomic():
             if is_default:
-                ProjectIssueType.objects.filter(
-                    project_id=project_id, deleted_at__isnull=True, is_default=True
-                ).update(is_default=False)
+                ProjectIssueType.objects.filter(project_id=project_id, deleted_at__isnull=True, is_default=True).update(
+                    is_default=False
+                )
 
             issue_type = serializer.save(workspace=project.workspace, created_by=request.user)
             max_level = (
@@ -139,12 +139,14 @@ class IssueTypeDetailAPIEndpoint(BaseAPIView):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+        name = serializer.validated_data.get("name")
+        if name and self.get_queryset().exclude(pk=pk).filter(name__iexact=name).exists():
+            return Response({"name": ["The issue type name is already taken"]}, status=status.HTTP_400_BAD_REQUEST)
+
         with transaction.atomic():
             serializer.save()
-            if "is_default" in request.data and request.data.get("is_default"):
-                ProjectIssueType.objects.filter(
-                    project_id=project_id, deleted_at__isnull=True
-                ).update(is_default=False)
+            if serializer.validated_data.get("is_default"):
+                ProjectIssueType.objects.filter(project_id=project_id, deleted_at__isnull=True).update(is_default=False)
                 ProjectIssueType.objects.filter(
                     project_id=project_id, issue_type_id=pk, deleted_at__isnull=True
                 ).update(is_default=True)

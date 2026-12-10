@@ -3,7 +3,7 @@
 # See the LICENSE file for details.
 
 # Django imports
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q
 
 # Module imports
@@ -43,39 +43,24 @@ DEFAULT_ISSUE_TYPES = [
 ]
 
 
+@transaction.atomic
 def seed_project_issue_types(project, workspace, created_by=None):
-    """Ensure default work item types exist in the workspace and are linked to the project."""
-    created_links = []
+    """Create the project's own editable copies of the default types."""
+    links = []
     for item in DEFAULT_ISSUE_TYPES:
-        issue_type = IssueType.objects.filter(
-            workspace=workspace,
-            name__iexact=item["name"],
-            deleted_at__isnull=True,
-        ).first()
-        if issue_type is None:
-            issue_type = IssueType.objects.create(
+        link = ProjectIssueType.objects.filter(project=project, issue_type__name__iexact=item["name"]).first()
+        if link is None:
+            issue_type = IssueType.objects.create(workspace=workspace, created_by=created_by, **item)
+            link = ProjectIssueType.objects.create(
+                project=project,
                 workspace=workspace,
-                name=item["name"],
-                description=item["description"],
-                logo_props=item["logo_props"],
-                is_default=item["is_default"],
-                is_active=True,
+                issue_type=issue_type,
                 level=item["level"],
+                is_default=item["is_default"],
                 created_by=created_by,
             )
-        link, _ = ProjectIssueType.objects.get_or_create(
-            project=project,
-            issue_type=issue_type,
-            deleted_at__isnull=True,
-            defaults={
-                "workspace": workspace,
-                "level": int(item["level"]),
-                "is_default": item["is_default"],
-                "created_by": created_by,
-            },
-        )
-        created_links.append(link)
-    return created_links
+        links.append(link)
+    return links
 
 
 class IssueType(BaseModel):
