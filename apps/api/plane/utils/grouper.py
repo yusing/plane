@@ -111,6 +111,8 @@ def issue_on_results(
         "state_id",
         "type_id",
         "signature",
+        "creation_attribution",
+        "body_edit_attribution",
         "sort_order",
         "completed_at",
         "estimate_point",

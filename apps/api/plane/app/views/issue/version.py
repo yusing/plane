@@ -130,6 +130,7 @@ class WorkItemDescriptionVersionEndpoint(BaseAPIView):
             "project",
             "issue",
             "last_saved_at",
+            "attribution",
             "owned_by",
             "created_at",
             "updated_at",
@@ -139,7 +140,7 @@ class WorkItemDescriptionVersionEndpoint(BaseAPIView):
 
         issue_description_versions_queryset = IssueDescriptionVersion.objects.filter(
             workspace__slug=slug, project_id=project_id, issue_id=work_item_id
-        ).order_by("-created_at")
+        ).order_by("-last_saved_at", "-id")
         paginated_data = paginate(
             base_queryset=issue_description_versions_queryset,
             queryset=issue_description_versions_queryset,

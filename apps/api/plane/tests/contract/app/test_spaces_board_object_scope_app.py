@@ -574,7 +574,7 @@ class TestSpacesBoardObjectScopeMutations:
         assert IssueComment.objects.filter(id=victim["comment"].id).exists()
 
     @pytest.mark.django_db
-    def test_can_update_own_comment_in_board_project(self, session_client, board):
+    def test_can_update_own_comment_in_board_project(self, session_client, board, create_user):
         response = session_client.patch(
             comment_detail_url(board["anchor"], board["issue"].id, board["comment"].id),
             {"comment_html": "<p>edited</p>"},
@@ -583,6 +583,9 @@ class TestSpacesBoardObjectScopeMutations:
         assert response.status_code == status.HTTP_200_OK, (
             f"Got {response.status_code}: {getattr(response, 'data', None)!r}"
         )
+        assert response.data["edit_attribution"]["actor_id"] == str(create_user.pk)
+        assert response.data["edit_attribution"]["signature"] is None
+        assert response.data["edited_at"] is not None
 
     @pytest.mark.django_db
     def test_can_delete_own_comment_in_board_project(self, session_client, board):

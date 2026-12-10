@@ -95,6 +95,8 @@ def issue_on_results(
         "parent_id",
         "cycle_id",
         "created_by",
+        "creation_attribution",
+        "body_edit_attribution",
         "state__group",
     ]
 

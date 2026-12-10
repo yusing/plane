@@ -9,6 +9,8 @@ import json
 from django.utils import timezone
 from django.db.models import Q, OuterRef, Func, F, Prefetch
 from django.core.serializers.json import DjangoJSONEncoder
+from plane.utils.signature import action_attribution, extract_signature
+from plane.utils.issue_attribution import save_issue
 from plane.utils.priority import PRIORITY_DEFAULT, parse_priority
 
 # Third party imports
@@ -159,6 +161,7 @@ class IntakeIssuePublicViewSet(BaseViewSet):
 
         # create an issue
         issue = Issue.objects.create(
+            creation_attribution=action_attribution(request.user, extract_signature(request), timezone.now()),
             name=request.data.get("issue", {}).get("name"),
             description_json=request.data.get("issue", {}).get("description_json", {}),
             description_html=safe_description_html,
@@ -170,6 +173,7 @@ class IntakeIssuePublicViewSet(BaseViewSet):
         # Create an Issue Activity
         issue_activity.delay(
             type="issue.activity.created",
+            signature=extract_signature(request),
             requested_data=json.dumps(request.data, cls=DjangoJSONEncoder),
             actor_id=str(request.user.id),
             issue_id=str(issue.id),
@@ -232,20 +236,22 @@ class IntakeIssuePublicViewSet(BaseViewSet):
         )
 
         if issue_serializer.is_valid():
-            current_instance = issue
+            current_instance = IssueSerializer(issue).data
+            save_issue(issue_serializer, request, before=current_instance)
+            issue_data["description_html"] = issue_serializer.instance.description_html
             # Log all the updates
             requested_data = json.dumps(issue_data, cls=DjangoJSONEncoder)
             if issue is not None:
                 issue_activity.delay(
                     type="issue.activity.updated",
+                    signature=extract_signature(request),
                     requested_data=requested_data,
                     actor_id=str(request.user.id),
                     issue_id=str(issue.id),
                     project_id=str(project_deploy_board.project_id),
-                    current_instance=json.dumps(IssueSerializer(current_instance).data, cls=DjangoJSONEncoder),
+                    current_instance=json.dumps(current_instance, cls=DjangoJSONEncoder),
                     epoch=int(timezone.now().timestamp()),
                 )
-            issue_serializer.save()
             return Response(issue_serializer.data, status=status.HTTP_200_OK)
         return Response(issue_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

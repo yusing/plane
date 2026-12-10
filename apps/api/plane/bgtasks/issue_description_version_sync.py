@@ -52,7 +52,7 @@ def sync_issue_description_version(batch_size=5000, offset=0, countdown=300):
 
             # Fetch issues with related data
             issues_batch = (
-                base_query.order_by("created_at")
+                base_query.select_for_update(of=("self",)).order_by("created_at", "id")
                 .select_related("workspace", "project")
                 .only(
                     "id",
@@ -70,8 +70,14 @@ def sync_issue_description_version(batch_size=5000, offset=0, countdown=300):
             if not issues_batch:
                 return
 
+            versioned_ids = set(
+                IssueDescriptionVersion.objects.filter(issue_id__in=[issue.id for issue in issues_batch])
+                .values_list("issue_id", flat=True)
+            )
             version_objects = []
             for issue in issues_batch:
+                if issue.id in versioned_ids:
+                    continue
                 # Validate required fields
                 if not issue.workspace_id or not issue.project_id:
                     logging.warning(f"Skipping {issue.id} - missing workspace_id or project_id")

@@ -455,6 +455,8 @@ class IssuePublicSerializer(BaseSerializer):
             "votes",
             "module_ids",
             "created_by",
+            "creation_attribution",
+            "body_edit_attribution",
             "label_ids",
             "assignee_ids",
         ]

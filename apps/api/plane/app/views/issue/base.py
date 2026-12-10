@@ -32,6 +32,7 @@ from rest_framework import status
 from rest_framework.response import Response
 
 # Module imports
+from plane.utils.issue_attribution import save_issue
 from plane.app.permissions import ROLE, allow_permission, visible_relation_prefetches
 from plane.app.serializers import (
     IssueCreateSerializer,
@@ -41,7 +42,6 @@ from plane.app.serializers import (
     ProjectUserPropertySerializer,
 )
 from plane.bgtasks.issue_activities_task import issue_activity
-from plane.bgtasks.issue_description_version_task import issue_description_version_task
 from plane.bgtasks.recent_visited_task import recent_visited_task
 from plane.bgtasks.webhook_task import model_activity
 from plane.db.models import (
@@ -179,6 +179,8 @@ class IssueListEndpoint(BaseAPIView):
                 "state_id",
                 "type_id",
                 "signature",
+                "creation_attribution",
+                "body_edit_attribution",
                 "sort_order",
                 "completed_at",
                 "estimate_point",
@@ -419,10 +421,7 @@ class IssueViewSet(BaseViewSet):
 
         if serializer.is_valid():
             signature = extract_signature(request)
-            if signature and not serializer.validated_data.get("signature"):
-                serializer.save(signature=signature)
-            else:
-                serializer.save()
+            save_issue(serializer, request)
 
             # Track the issue
             issue_activity.delay(
@@ -451,6 +450,8 @@ class IssueViewSet(BaseViewSet):
                     "state_id",
                     "type_id",
                     "signature",
+                    "creation_attribution",
+                    "body_edit_attribution",
                     "sort_order",
                     "completed_at",
                     "estimate_point",
@@ -488,13 +489,6 @@ class IssueViewSet(BaseViewSet):
                 actor_id=request.user.id,
                 slug=slug,
                 origin=base_host(request=request, is_app=True),
-            )
-            # updated issue description version
-            issue_description_version_task.delay(
-                updated_issue=json.dumps(request.data, cls=DjangoJSONEncoder),
-                issue_id=str(serializer.data["id"]),
-                user_id=request.user.id,
-                is_creating=True,
             )
             return Response(issue, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -641,7 +635,6 @@ class IssueViewSet(BaseViewSet):
         queryset = self.apply_annotations(queryset)
 
         skip_activity = request.data.pop("skip_activity", False)
-        is_description_update = request.data.get("description_html") is not None
 
         issue = (
             queryset.annotate(
@@ -685,18 +678,18 @@ class IssueViewSet(BaseViewSet):
         if not issue:
             return Response({"error": "Issue not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        current_instance = json.dumps(IssueDetailSerializer(issue).data, cls=DjangoJSONEncoder)
+        previous = IssueDetailSerializer(issue).data
 
         serializer = IssueCreateSerializer(issue, data=request.data, partial=True, context={"project_id": project_id})
         if serializer.is_valid():
             signature = extract_signature(request)
-            serializer.save()
+            id_migration = save_issue(serializer, request, before=previous, editor_migration=skip_activity)
+            current_instance = json.dumps(previous, cls=DjangoJSONEncoder)
             # Read-only fields are ignored on save, so they are not reported as changes either.
             accepted_data = writable_data(serializer, request.data)
-            # Check if the update is a migration description update
-            is_migration_description_update = skip_activity and is_description_update
-            # Log all the updates
-            if not is_migration_description_update:
+            if id_migration:
+                accepted_data.pop("description_html", None)
+            if accepted_data:
                 issue_activity.delay(
                     type="issue.activity.updated",
                     requested_data=json.dumps(accepted_data, cls=DjangoJSONEncoder),
@@ -717,12 +710,6 @@ class IssueViewSet(BaseViewSet):
                     actor_id=request.user.id,
                     slug=slug,
                     origin=base_host(request=request, is_app=True),
-                )
-                # updated issue description version
-                issue_description_version_task.delay(
-                    updated_issue=current_instance,
-                    issue_id=str(serializer.data.get("id", None)),
-                    user_id=request.user.id,
                 )
             return Response(status=status.HTTP_204_NO_CONTENT)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -888,6 +875,8 @@ class IssuePaginatedViewSet(BaseViewSet):
             "state_id",
             "type_id",
             "signature",
+            "creation_attribution",
+            "body_edit_attribution",
             "state__group",
             "sort_order",
             "completed_at",

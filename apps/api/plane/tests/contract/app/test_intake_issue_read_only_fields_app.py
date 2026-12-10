@@ -55,3 +55,16 @@ def test_intake_update_ignores_archived_at_and_records_no_archive_activity(sessi
     activities = IssueActivity.objects.filter(issue_id=intake_issue.id)
     assert activities.filter(field="name").exists()
     assert not activities.filter(field="archived_at").exists()
+
+
+@pytest.mark.contract
+@pytest.mark.django_db
+def test_intake_migration_hint_does_not_suppress_body_edits(session_client, workspace, intake_issue, create_user):
+    url = f"/api/workspaces/{workspace.slug}/projects/{intake_issue.project_id}/intake-issues/{intake_issue.id}/"
+    response = session_client.patch(
+        url, {"issue": {"description_html": "<p>substantive</p>", "skip_activity": "true"}}, format="json"
+    )
+    assert response.status_code == 200
+    intake_issue.refresh_from_db()
+    assert intake_issue.body_edit_attribution["actor_id"] == str(create_user.id)
+    assert IssueActivity.objects.filter(issue=intake_issue, field="description").exists()

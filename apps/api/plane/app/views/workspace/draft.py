@@ -21,6 +21,7 @@ from rest_framework import status
 from rest_framework.response import Response
 
 # Module imports
+from plane.utils.issue_attribution import save_issue
 from plane.app.permissions import allow_permission, ROLE
 from plane.app.serializers import (
     IssueCreateSerializer,
@@ -282,10 +283,11 @@ class WorkspaceDraftIssueViewSet(BaseViewSet):
         )
 
         if serializer.is_valid():
-            serializer.save()
+            save_issue(serializer, request)
 
             issue_activity.delay(
                 type="issue.activity.created",
+                signature=serializer.instance.creation_attribution["signature"],
                 requested_data=json.dumps(self.request.data, cls=DjangoJSONEncoder),
                 actor_id=str(request.user.id),
                 issue_id=str(serializer.data.get("id", None)),

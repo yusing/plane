@@ -10,6 +10,8 @@ from django.utils import timezone
 from django.db.models import Q, Count, OuterRef, Func, F, Prefetch, Subquery
 from django.core.serializers.json import DjangoJSONEncoder
 from django.contrib.postgres.aggregates import ArrayAgg
+from plane.utils.signature import extract_signature
+from plane.utils.issue_attribution import save_issue
 from plane.utils.priority import PRIORITY_DEFAULT, parse_priority
 from django.contrib.postgres.fields import ArrayField
 from django.db.models import Value, UUIDField
@@ -47,7 +49,6 @@ from plane.app.serializers import (
 from plane.utils.issue_filters import issue_filters
 from plane.utils.order_queryset import INTAKE_ISSUE_ORDER_BY_ALLOWLIST, sanitize_order_by
 from plane.bgtasks.issue_activities_task import issue_activity
-from plane.bgtasks.issue_description_version_task import issue_description_version_task
 from plane.app.views.base import BaseAPIView
 from plane.utils.timezone_converter import user_timezone_converter
 from plane.utils.global_paginator import paginate
@@ -265,7 +266,7 @@ class IntakeIssueViewSet(BaseViewSet):
             },
         )
         if serializer.is_valid():
-            serializer.save()
+            save_issue(serializer, request)
             intake_id = Intake.objects.filter(workspace__slug=slug, project_id=project_id).first()
             # create an intake issue
             intake_issue = IntakeIssue.objects.create(
@@ -277,6 +278,7 @@ class IntakeIssueViewSet(BaseViewSet):
             # Create an Issue Activity
             issue_activity.delay(
                 type="issue.activity.created",
+                signature=extract_signature(request),
                 requested_data=json.dumps(request.data, cls=DjangoJSONEncoder),
                 actor_id=str(request.user.id),
                 issue_id=str(serializer.data["id"]),
@@ -286,13 +288,6 @@ class IntakeIssueViewSet(BaseViewSet):
                 notification=True,
                 origin=base_host(request=request, is_app=True),
                 intake=str(intake_issue.id),
-            )
-            # updated issue description version
-            issue_description_version_task.delay(
-                updated_issue=json.dumps(request.data, cls=DjangoJSONEncoder),
-                issue_id=str(serializer.data["id"]),
-                user_id=request.user.id,
-                is_creating=True,
             )
             intake_issue = (
                 IntakeIssue.objects.select_related("issue")
@@ -332,7 +327,6 @@ class IntakeIssueViewSet(BaseViewSet):
     @allow_permission(allowed_roles=[ROLE.ADMIN], creator=True, model=Issue)
     def partial_update(self, request, slug, project_id, pk):
         skip_activity = request.data.pop("skip_activity", False)
-        is_description_update = request.data.get("description_html") is not None
 
         intake_id = Intake.objects.filter(workspace__slug=slug, project_id=project_id).first()
         intake_issue = IntakeIssue.objects.get(
@@ -373,10 +367,11 @@ class IntakeIssueViewSet(BaseViewSet):
 
         # Get issue data
         issue_data = request.data.pop("issue", False)
+        if isinstance(issue_data, dict):
+            skip_activity = issue_data.pop("skip_activity", skip_activity)
         issue_serializer = None
         issue = None
         issue_current_instance = None
-        issue_requested_data = None
 
         # Validate issue data if provided
         if bool(issue_data):
@@ -406,14 +401,11 @@ class IntakeIssueViewSet(BaseViewSet):
                     "description_json": issue_data.get("description_json", issue.description_json),
                 }
 
-            issue_current_instance = json.dumps(IssueDetailSerializer(issue).data, cls=DjangoJSONEncoder)
+            issue_current_instance = IssueDetailSerializer(issue).data
 
             issue_serializer = IssueCreateSerializer(
                 issue, data=issue_data, partial=True, context={"project_id": project_id, "allow_triage_state": True}
             )
-            # Read-only fields are ignored on save, so they are not reported as changes either.
-            issue_requested_data = json.dumps(writable_data(issue_serializer, issue_data), cls=DjangoJSONEncoder)
-
             if not issue_serializer.is_valid():
                 return Response(issue_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -430,30 +422,30 @@ class IntakeIssueViewSet(BaseViewSet):
 
         # Both serializers are valid, now save them
         if issue_serializer:
-            issue_serializer.save()
+            id_migration = save_issue(
+                issue_serializer,
+                request,
+                before=issue_current_instance,
+                editor_migration=skip_activity,
+            )
+            issue_requested_data = writable_data(issue_serializer, issue_data)
 
-            # Check if the update is a migration description update
-            is_migration_description_update = skip_activity and is_description_update
-            # Log all the updates
-            if not is_migration_description_update:
+            if id_migration:
+                issue_requested_data.pop("description_html", None)
+            if issue_requested_data:
                 if issue is not None:
                     issue_activity.delay(
                         type="issue.activity.updated",
-                        requested_data=issue_requested_data,
+                        signature=extract_signature(request),
+                        requested_data=json.dumps(issue_requested_data, cls=DjangoJSONEncoder),
                         actor_id=str(request.user.id),
                         issue_id=str(issue.id),
                         project_id=str(project_id),
-                        current_instance=issue_current_instance,
+                        current_instance=json.dumps(issue_current_instance, cls=DjangoJSONEncoder),
                         epoch=int(timezone.now().timestamp()),
                         notification=True,
                         origin=base_host(request=request, is_app=True),
                         intake=str(intake_issue.id),
-                    )
-                    # updated issue description version
-                    issue_description_version_task.delay(
-                        updated_issue=issue_current_instance,
-                        issue_id=str(pk),
-                        user_id=request.user.id,
                     )
 
         if intake_serializer:
@@ -617,6 +609,7 @@ class IntakeWorkItemDescriptionVersionEndpoint(BaseAPIView):
             "project",
             "issue",
             "last_saved_at",
+            "attribution",
             "owned_by",
             "created_at",
             "updated_at",
@@ -626,7 +619,7 @@ class IntakeWorkItemDescriptionVersionEndpoint(BaseAPIView):
 
         issue_description_versions_queryset = IssueDescriptionVersion.objects.filter(
             workspace__slug=slug, project_id=project_id, issue_id=work_item_id
-        )
+        ).order_by("-last_saved_at", "-id")
 
         paginated_data = paginate(
             base_queryset=issue_description_versions_queryset,

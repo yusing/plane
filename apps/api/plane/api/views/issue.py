@@ -42,6 +42,7 @@ from drf_spectacular.utils import (
 )
 
 # Module imports
+from plane.utils.issue_attribution import save_comment, save_issue
 from plane.api.serializers import (
     IssueAttachmentSerializer,
     IssueActivitySerializer,
@@ -93,7 +94,7 @@ from plane.bgtasks.storage_metadata_task import get_asset_object_metadata
 from .base import BaseAPIView
 from plane.utils.host import base_host
 from plane.utils.serializers import writable_data
-from plane.utils.signature import extract_signature, merge_signature_history
+from plane.utils.signature import extract_signature
 from plane.utils.issue_relation_mapper import get_actual_relation
 from plane.bgtasks.webhook_task import model_activity
 from plane.app.permissions import ROLE
@@ -543,10 +544,7 @@ class IssueListCreateAPIEndpoint(BaseAPIView):
                 )
 
             signature = extract_signature(request)
-            if signature and not serializer.validated_data.get("signature"):
-                serializer.save(signature=signature)
-            else:
-                serializer.save()
+            save_issue(serializer, request)
 
             # Track the issue
             issue_activity.delay(
@@ -695,7 +693,7 @@ class IssueDetailAPIEndpoint(BaseAPIView):
 
                 # Get the current instance of the issue in order to track
                 # changes and dispatch the issue activity
-                current_instance = json.dumps(IssueSerializer(issue).data, cls=DjangoJSONEncoder)
+                previous = IssueSerializer(issue).data
 
                 # Pass the requested data to the serializer for validation
                 serializer = IssueSerializer(
@@ -710,11 +708,13 @@ class IssueDetailAPIEndpoint(BaseAPIView):
                 if serializer.is_valid():
                     # If the serializer is valid, save the issue and dispatch
                     # the update issue activity worker event.
-                    serializer.save()
+                    save_issue(serializer, request, before=previous)
+                    current_instance = json.dumps(previous, cls=DjangoJSONEncoder)
                     # Read-only fields are ignored on save, so they are not reported as changes either.
                     accepted_data = writable_data(serializer, request.data)
                     issue_activity.delay(
                         type="issue.activity.updated",
+                        signature=extract_signature(request),
                         requested_data=json.dumps(accepted_data, cls=DjangoJSONEncoder),
                         actor_id=str(request.user.id),
                         issue_id=str(issue.id),
@@ -758,10 +758,11 @@ class IssueDetailAPIEndpoint(BaseAPIView):
                 # If the serializer is valid, save the issue and dispatch the
                 # issue activity worker event as created
                 if serializer.is_valid():
-                    serializer.save()
+                    save_issue(serializer, request)
 
                     issue_activity.delay(
                         type="issue.activity.created",
+                        signature=extract_signature(request),
                         requested_data=json.dumps(self.request.data, cls=DjangoJSONEncoder),
                         actor_id=str(request.user.id),
                         issue_id=str(serializer.data.get("id", None)),
@@ -819,7 +820,7 @@ class IssueDetailAPIEndpoint(BaseAPIView):
         """
         issue = Issue.objects.get(workspace__slug=slug, project_id=project_id, pk=pk)
         project = Project.objects.get(pk=project_id)
-        current_instance = json.dumps(IssueSerializer(issue).data, cls=DjangoJSONEncoder)
+        previous = IssueSerializer(issue).data
         serializer = IssueSerializer(
             issue,
             data=request.data,
@@ -846,7 +847,8 @@ class IssueDetailAPIEndpoint(BaseAPIView):
                 )
 
             signature = extract_signature(request)
-            serializer.save()
+            save_issue(serializer, request, before=previous)
+            current_instance = json.dumps(previous, cls=DjangoJSONEncoder)
             # Read-only fields are ignored on save, so they are not reported as changes either.
             accepted_data = writable_data(serializer, request.data)
             issue_activity.delay(
@@ -1578,14 +1580,14 @@ class IssueCommentListCreateAPIEndpoint(BaseAPIView):
         serializer = IssueCommentCreateSerializer(data=request.data)
         if serializer.is_valid():
             signature = extract_signature(request)
-            serializer.save(
+            save_comment(
+                serializer, request,
                 project_id=project_id,
                 issue_id=issue_id,
                 actor=request.user,
-                signature=signature,
-                signature_history=merge_signature_history([], signature),
             )
-            issue_comment = IssueComment.objects.get(pk=serializer.instance.id)
+            issue_comment = serializer.instance
+            serializer = IssueCommentSerializer(issue_comment)
 
             issue_activity.delay(
                 type="comment.activity.created",
@@ -1609,7 +1611,6 @@ class IssueCommentListCreateAPIEndpoint(BaseAPIView):
                 origin=base_host(request=request, is_app=True),
             )
 
-            serializer = IssueCommentSerializer(issue_comment)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1752,13 +1753,7 @@ class IssueCommentDetailAPIEndpoint(BaseAPIView):
         serializer = IssueCommentCreateSerializer(issue_comment, data=request.data, partial=True)
         if serializer.is_valid():
             signature = extract_signature(request)
-            save_kwargs = {}
-            if "comment_html" in request.data and request.data["comment_html"] != issue_comment.comment_html:
-                save_kwargs["edited_at"] = timezone.now()
-            if signature:
-                save_kwargs["signature"] = signature
-                save_kwargs["signature_history"] = merge_signature_history(issue_comment.signature_history, signature)
-            serializer.save(**save_kwargs)
+            save_comment(serializer, request)
             issue_activity.delay(
                 type="comment.activity.updated",
                 requested_data=requested_data,
@@ -1780,8 +1775,7 @@ class IssueCommentDetailAPIEndpoint(BaseAPIView):
                 origin=base_host(request=request, is_app=True),
             )
 
-            issue_comment = IssueComment.objects.get(pk=serializer.instance.id)
-            serializer = IssueCommentSerializer(issue_comment)
+            serializer = IssueCommentSerializer(serializer.instance)
             return Response(serializer.data, status=status.HTTP_200_OK)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

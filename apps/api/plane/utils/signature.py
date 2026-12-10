@@ -51,22 +51,30 @@ def extract_signature(request) -> dict[str, str] | None:
     if request is None:
         return None
 
+    if hasattr(request, "_plane_action_signature"):
+        return request._plane_action_signature
+
     body_sig = None
     data = getattr(request, "data", None)
     if isinstance(data, dict):
         body_sig = data.get("signature")
 
-    if isinstance(body_sig, dict):
-        return normalize_signature(body_sig)
+    if not isinstance(body_sig, dict):
+        meta = getattr(request, "META", None) or {}
+        body_sig = {field: meta[key] for field, key in SIGNATURE_HEADER_MAP.items() if meta.get(key)}
 
-    meta = getattr(request, "META", None) or {}
-    header_sig: dict[str, str] = {}
-    for field, header_key in SIGNATURE_HEADER_MAP.items():
-        val = meta.get(header_key)
-        if val:
-            header_sig[field] = val
+    # Generate a missing signed_at only once for the write and its activity.
+    request._plane_action_signature = normalize_signature(body_sig)
+    return request._plane_action_signature
 
-    return normalize_signature(header_sig) if header_sig else None
+
+def action_attribution(user, signature, at):
+    return {
+        "actor_id": str(user.pk),
+        "display_name": user.display_name,
+        "at": at.isoformat(),
+        "signature": signature,
+    }
 
 
 def merge_signature_history(
@@ -154,7 +162,11 @@ def compute_description_diff(old_html: str | None, new_html: str | None) -> str 
     old_lines = html_to_diff_lines(old_html)
     new_lines = html_to_diff_lines(new_html)
     if old_lines == new_lines:
-        return None
+        if (old_html or "") == (new_html or ""):
+            return None
+        # Preserve formatting and link-target changes with no plain-text delta.
+        old_lines = (old_html or "").splitlines()
+        new_lines = (new_html or "").splitlines()
     diff_lines = list(
         difflib.unified_diff(
             old_lines,

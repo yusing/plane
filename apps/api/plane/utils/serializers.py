@@ -9,4 +9,8 @@ def writable_data(serializer, data):
     Read-only fields are ignored on save, so callers use this to keep them out of
     activity and webhook payloads too.
     """
-    return {key: value for key, value in data.items() if not getattr(serializer.fields.get(key), "read_only", False)}
+    accepted = {key: value for key, value in data.items() if not getattr(serializer.fields.get(key), "read_only", False)}
+    if "description_html" in accepted:
+        # Activity diffs must use the sanitized content that was actually saved.
+        accepted["description_html"] = serializer.instance.description_html
+    return accepted

@@ -17,12 +17,13 @@ from rest_framework import status
 
 # Module imports
 from .. import BaseViewSet
+from plane.utils.issue_attribution import save_comment
 from plane.app.serializers import IssueCommentSerializer, CommentReactionSerializer
 from plane.app.permissions import allow_permission, issue_hidden_from_guest, ROLE
 from plane.db.models import IssueComment, ProjectMember, CommentReaction, Project, Issue
 from plane.bgtasks.issue_activities_task import issue_activity
 from plane.utils.host import base_host
-from plane.utils.signature import extract_signature, merge_signature_history
+from plane.utils.signature import extract_signature
 from plane.bgtasks.webhook_task import model_activity
 from .relation import issue_in_project
 
@@ -121,12 +122,11 @@ class IssueCommentViewSet(BaseViewSet):
         signature = extract_signature(request)
         serializer = IssueCommentSerializer(data=data)
         if serializer.is_valid():
-            serializer.save(
+            save_comment(
+                serializer, request,
                 project_id=project_id,
                 issue_id=issue_id,
                 actor=request.user,
-                signature=signature,
-                signature_history=merge_signature_history([], signature),
             )
             issue_activity.delay(
                 type="comment.activity.created",
@@ -164,13 +164,7 @@ class IssueCommentViewSet(BaseViewSet):
         current_instance = json.dumps(IssueCommentSerializer(issue_comment).data, cls=DjangoJSONEncoder)
         serializer = IssueCommentSerializer(issue_comment, data=data, partial=True)
         if serializer.is_valid():
-            save_kwargs = {}
-            if "comment_html" in data and data["comment_html"] != issue_comment.comment_html:
-                save_kwargs["edited_at"] = timezone.now()
-            if signature:
-                save_kwargs["signature"] = signature
-                save_kwargs["signature_history"] = merge_signature_history(issue_comment.signature_history, signature)
-            serializer.save(**save_kwargs)
+            save_comment(serializer, request)
             issue_activity.delay(
                 type="comment.activity.updated",
                 requested_data=requested_data,

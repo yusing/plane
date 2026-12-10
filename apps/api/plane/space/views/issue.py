@@ -38,6 +38,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from .base import BaseAPIView, BaseViewSet
 
 # fetch the space app grouper function separately
+from plane.utils.signature import extract_signature
+from plane.utils.issue_attribution import save_comment
 from plane.space.serializer.issue import IssueVoteListPublicSerializer
 from plane.space.utils.grouper import (
     issue_group_values,
@@ -306,7 +308,8 @@ class IssueCommentPublicViewSet(BaseViewSet):
 
         serializer = IssueCommentSerializer(data=_public_comment_content(request.data))
         if serializer.is_valid():
-            serializer.save(
+            save_comment(
+                serializer, request,
                 project_id=project_deploy_board.project_id,
                 issue_id=issue_id,
                 actor=request.user,
@@ -314,6 +317,7 @@ class IssueCommentPublicViewSet(BaseViewSet):
             )
             issue_activity.delay(
                 type="comment.activity.created",
+                signature=extract_signature(request),
                 requested_data=json.dumps(serializer.data, cls=DjangoJSONEncoder),
                 actor_id=str(request.user.id),
                 issue_id=str(issue_id),
@@ -355,9 +359,10 @@ class IssueCommentPublicViewSet(BaseViewSet):
         current_instance = json.dumps(IssueCommentSerializer(comment).data, cls=DjangoJSONEncoder)
         serializer = IssueCommentSerializer(comment, data=data, partial=True)
         if serializer.is_valid():
-            serializer.save()
+            save_comment(serializer, request)
             issue_activity.delay(
                 type="comment.activity.updated",
+                signature=extract_signature(request),
                 requested_data=json.dumps(data, cls=DjangoJSONEncoder),
                 actor_id=str(request.user.id),
                 issue_id=str(issue_id),
@@ -867,6 +872,8 @@ class IssueRetrievePublicEndpoint(BaseAPIView):
                 "parent_id",
                 "cycle_id",
                 "created_by",
+                "creation_attribution",
+                "body_edit_attribution",
                 "state__group",
                 "vote_items",
                 "reaction_items",

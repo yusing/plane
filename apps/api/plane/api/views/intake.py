@@ -10,6 +10,8 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.utils import timezone
 from django.db.models import Q, Value, UUIDField
 from django.db.models.functions import Coalesce
+from plane.utils.signature import action_attribution, extract_signature
+from plane.utils.issue_attribution import save_issue
 from plane.utils.priority import PRIORITY_DEFAULT, parse_priority
 from django.contrib.postgres.aggregates import ArrayAgg
 from django.contrib.postgres.fields import ArrayField
@@ -205,6 +207,7 @@ class IntakeIssueListCreateAPIEndpoint(BaseAPIView):
         _, _, sanitized_description_html = validate_html_content(raw_description_html)
         safe_description_html = sanitized_description_html if sanitized_description_html is not None else "<p></p>"
         issue = Issue.objects.create(
+            creation_attribution=action_attribution(request.user, extract_signature(request), timezone.now()),
             name=issue_data.get("name"),
             description_json=description_json,
             description_html=safe_description_html,
@@ -223,6 +226,7 @@ class IntakeIssueListCreateAPIEndpoint(BaseAPIView):
         # Create an Issue Activity
         issue_activity.delay(
             type="issue.activity.created",
+            signature=extract_signature(request),
             requested_data=json.dumps(request.data, cls=DjangoJSONEncoder),
             actor_id=str(request.user.id),
             issue_id=str(issue.id),
@@ -434,23 +438,21 @@ class IntakeIssueDetailAPIEndpoint(BaseAPIView):
 
         # Both serializers are valid, now save them
         if issue_serializer:
-            current_instance = issue
+            current_instance = IssueSerializer(issue).data
+            save_issue(issue_serializer, request, before=current_instance)
             # Log all the updates; read-only fields are ignored on save, so they are not reported either.
-            requested_data = json.dumps(writable_data(issue_serializer, issue_data), cls=DjangoJSONEncoder)
+            requested_data = writable_data(issue_serializer, issue_data)
             issue_activity.delay(
                 type="issue.activity.updated",
-                requested_data=requested_data,
+                signature=extract_signature(request),
+                requested_data=json.dumps(requested_data, cls=DjangoJSONEncoder),
                 actor_id=str(request.user.id),
                 issue_id=str(issue_id),
                 project_id=str(project_id),
-                current_instance=json.dumps(
-                    IssueSerializer(current_instance).data,
-                    cls=DjangoJSONEncoder,
-                ),
+                current_instance=json.dumps(current_instance, cls=DjangoJSONEncoder),
                 epoch=int(timezone.now().timestamp()),
                 intake=str(intake_issue.id),
             )
-            issue_serializer.save()
 
         # Save intake issue (state transition happens in serializer's update method)
         if intake_serializer:

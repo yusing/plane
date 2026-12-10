@@ -9,9 +9,13 @@
 - Native agent/actor signatures on issues, comments (with signature_history), and activities
 """
 
+from importlib import import_module
+from unittest.mock import patch
 import json
 import pytest
+from django.db import connection
 from django.test import RequestFactory
+from rest_framework.test import APIClient
 from django.utils import timezone
 
 from plane.bgtasks.issue_activities_task import issue_activity
@@ -273,6 +277,7 @@ def test_signature_utils_body_headers_and_history():
     assert diff is not None
     assert "-Alpha" in diff and "+Beta" in diff
     assert compute_description_diff("<p>Same</p>", "<p>Same</p>") is None
+    assert "+<b>Same</b>" in compute_description_diff("<p>Same</p>", "<b>Same</b>")
 
 
 def test_comment_signature_and_history_via_app_api(session_client, project_env):
@@ -308,3 +313,152 @@ def test_comment_signature_and_history_via_app_api(session_client, project_env):
     comment = IssueComment.objects.get(pk=comment_id)
     assert comment.signature["session_id"] == "s2"
     assert [entry["session_id"] for entry in comment.signature_history] == ["s1", "s2"]
+
+    assert resp.data["creation_attribution"] == comment.creation_attribution
+    assert comment.creation_attribution["signature"]["session_id"] == "s1"
+    assert comment.edit_attribution["signature"]["session_id"] == "s2"
+    saved_edit = comment.edit_attribution
+    response = session_client.patch(
+        f"{url}{comment_id}/", {"comment_html": "<p>Updated note</p>"}, format="json"
+    )
+    assert response.data["edit_attribution"] == saved_edit
+
+
+def test_body_edits_track_the_saving_session(api_key_client, session_client, project_env):
+    project = project_env["project"]
+    user = project_env["user"]
+    url = f"/api/v1/workspaces/{project.workspace.slug}/projects/{project.id}/work-items/"
+    response = api_key_client.post(
+        url,
+        {"name": "Session edits", "description_html": "<p>body</p>", "signature": {"session_id": "a"}},
+        format="json",
+    )
+    assert response.status_code == 201, response.data
+    issue_id = response.data["id"]
+    creation = response.data["creation_attribution"]
+    assert creation["actor_id"] == str(user.pk)
+    assert creation["signature"]["session_id"] == "a"
+    assert response.data["body_edit_attribution"] is None
+
+    detail = f"{url}{issue_id}/"
+    with patch("plane.api.views.issue.issue_activity.delay") as queued:
+        response = api_key_client.patch(
+            detail,
+            {"description_html": "<p><strong>body</strong></p>", "signature": {"session_id": "b"}},
+            format="json",
+        )
+    edit_event = queued.call_args.kwargs
+    assert response.status_code == 200, response.data
+    edited = response.data["body_edit_attribution"]
+    assert edited["display_name"] == user.display_name
+    assert edited["signature"]["session_id"] == "b"
+    assert response.data["creation_attribution"] == creation
+    assert response.data["signature"] == creation["signature"]
+    for payload in ({"name": "Renamed"}, {"description_html": response.data["description_html"]}):
+        response = api_key_client.patch(detail, payload, format="json")
+        assert response.data["body_edit_attribution"] == edited
+
+    response = api_key_client.patch(detail, {"description_html": "<p>unsigned</p>"}, format="json")
+    assert response.data["body_edit_attribution"]["signature"] is None
+    issue_activity(**edit_event)
+    activity = IssueActivity.objects.get(issue_id=issue_id, field="description")
+    assert "+<p><strong>body</strong></p>" in activity.diff
+    assert activity.signature == edited["signature"]
+    versions = Issue.objects.get(pk=issue_id).description_versions.order_by("last_saved_at")
+    assert [(v.description_html, v.attribution) for v in versions] == [
+        ("<p>body</p>", creation),
+        ("<p><strong>body</strong></p>", edited),
+        ("<p>unsigned</p>", response.data["body_edit_attribution"]),
+    ]
+    listed = session_client.get(f"{detail.replace('/api/v1/', '/api/')}description-versions/")
+    assert listed.status_code == 200, listed.data
+    assert [row["attribution"] for row in listed.data["results"]] == [
+        version.attribution for version in reversed(list(versions))
+    ]
+
+    for body, signature in (("next", None), ("first", {"session_id": "c"}), ("last", {"session_id": "c"})):
+        result = api_key_client.patch(detail, {"description_html": f"<p>{body}</p>", "signature": signature}, format="json")
+        assert result.status_code == 200
+    assert list(versions.values_list("description_html", flat=True))[-3:] == [
+        "<p>unsigned</p>", "<p>next</p>", "<p>last</p>"
+    ]
+
+
+def test_unsigned_web_autosaves_keep_sessions_separate(project_env):
+    user = project_env["user"]
+    project = project_env["project"]
+    clients = [APIClient(), APIClient()]
+    for client in clients:
+        client.force_login(user)
+    issue = Issue.objects.create(project=project, name="Autosaves", description_html="<p>initial</p>")
+    url = f"/api/workspaces/{project.workspace.slug}/projects/{project.pk}/issues/{issue.pk}/"
+
+    for session, content in [(0, "a1"), (0, "a2"), (1, "b1"), (1, "b2"), (0, "a3")]:
+        response = clients[session].patch(url, {"description_html": f"<p>{content}</p>"}, format="json")
+        assert response.status_code == 204, response.data
+    versions = issue.description_versions.order_by("last_saved_at")
+    assert list(versions.values_list("description_html", flat=True)) == ["<p>a2</p>", "<p>b2</p>", "<p>a3</p>"]
+    assert all(version.attribution["signature"] is None for version in versions)
+    version_url = f"/api/workspaces/{project.workspace.slug}/projects/{project.pk}/work-items/{issue.pk}/description-versions/"
+    listing = clients[0].get(version_url)
+    assert listing.status_code == 200
+    assert all("browser_session_hash" not in row for row in listing.data["results"])
+    detail = clients[0].get(f"{version_url}{versions.first().pk}/")
+    assert detail.status_code == 200
+    assert "browser_session_hash" not in detail.data
+
+
+def test_editor_id_migration_does_not_hide_substantive_changes(project_env, session_client):
+    project = project_env["project"]
+    issue = Issue.objects.create(project=project, name="Editor", description_html="<p>text</p>")
+    url = f"/api/workspaces/{project.workspace.slug}/projects/{project.pk}/issues/{issue.pk}/"
+    node_id = "c7a97612-0ce9-4cdd-b23d-c50e516fee04"
+    migrated = f'<p data-id="{node_id}">text</p>'
+
+    with patch("plane.app.views.issue.base.issue_activity.delay") as activity:
+        response = session_client.patch(url, {"description_html": migrated, "skip_activity": "true"}, format="json")
+        assert response.status_code == 204
+        activity.assert_not_called()
+    issue.refresh_from_db()
+    assert issue.description_html == migrated
+    assert issue.body_edit_attribution is None
+    assert not issue.description_versions.exists()
+
+    with patch("plane.app.views.issue.base.issue_activity.delay") as activity:
+        response = session_client.patch(
+            url, {"description_html": migrated.replace("text", "<strong>text</strong>"), "skip_activity": True},
+            format="json",
+        )
+        assert response.status_code == 204
+        assert json.loads(activity.call_args.kwargs["current_instance"])["description_html"] == migrated
+    issue.refresh_from_db()
+    assert issue.body_edit_attribution["actor_id"] == str(project_env["user"].pk)
+    assert issue.description_versions.get().attribution == issue.body_edit_attribution
+
+
+def test_backfill_uses_action_events_not_mutable_signatures(project_env):
+    user = project_env["user"]
+    project = project_env["project"]
+    issue = Issue.objects.create(project=project, name="Legacy", description_html="<p>current</p>")
+    Issue.objects.filter(pk=issue.pk).update(created_by=user, signature={"session_id": "unrelated"})
+    comment = IssueComment.objects.create(issue=issue, project=project, actor=user, comment_html="<p>final</p>")
+    IssueComment.objects.filter(pk=comment.pk).update(signature={"session_id": "not-creation"})
+    common = dict(project=project, issue=issue, actor=user)
+    IssueActivity.objects.create(**common, verb="created", field=None, comment="created the issue",
+                                 signature={"session_id": "creator"})
+    IssueActivity.objects.create(**common, verb="updated", field="description",
+                                 epoch=10, new_value=issue.description_html, signature={"session_id": "editor"})
+    for session in ("a", "b"):
+        IssueActivity.objects.create(**common, verb="updated", field="comment", issue_comment=comment,
+                                     epoch=20, new_value=comment.comment_html, signature={"session_id": session})
+
+    migration = import_module("plane.db.migrations.0129_action_attribution").Migration
+    with connection.cursor() as cursor:
+        cursor.execute(migration.operations[-1].sql)
+
+    issue.refresh_from_db()
+    comment.refresh_from_db()
+    assert issue.creation_attribution["signature"] == {"session_id": "creator"}
+    assert issue.body_edit_attribution["signature"] == {"session_id": "editor"}
+    assert comment.creation_attribution["signature"] is None
+    assert comment.edit_attribution is None

@@ -651,7 +651,7 @@ def create_issue_activity(
     requested_data = json.loads(requested_data) if requested_data is not None else {}
     resolved_sig = normalize_signature(signature) or normalize_signature(
         requested_data.get("signature") if isinstance(requested_data, dict) else None
-    ) or normalize_signature(issue.signature)
+    )
     issue_activity = IssueActivity.objects.create(
         issue_id=issue_id,
         project_id=project_id,

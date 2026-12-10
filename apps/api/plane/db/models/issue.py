@@ -3,15 +3,19 @@
 # See the LICENSE file for details.
 
 # Python import
+from datetime import datetime
 from uuid import uuid4
 
 # Django imports
+from crum import get_current_request
+from django.contrib.auth import SESSION_KEY
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction, connection
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 from django.db.models import Q
 from django import apps
 
@@ -22,6 +26,7 @@ from plane.db.mixins import SoftDeletionManager, ChangeTrackerMixin
 from plane.utils.exception_logger import log_exception
 from plane.utils.priority import PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, validate_priority_step
 from .project import ProjectBaseModel
+from plane.utils.signature import action_attribution
 from plane.utils.uuid import convert_uuid_to_integer
 from .description import Description
 from .state import StateGroup
@@ -165,6 +170,9 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
     )
     signature = models.JSONField(null=True, blank=True)
 
+    creation_attribution = models.JSONField(null=True, editable=False)
+    body_edit_attribution = models.JSONField(null=True, editable=False)
+
     issue_objects = IssueManager()
 
     class Meta:
@@ -208,6 +216,11 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
                     self.sort_order = largest_sort_order + 10000
 
                 super(Issue, self).save(*args, **kwargs)
+                if self.creation_attribution is None and self.created_by_id:
+                    self.creation_attribution = action_attribution(self.created_by, None, self.created_at)
+                    Issue.objects.filter(pk=self.pk).update(creation_attribution=self.creation_attribution)
+                if self.creation_attribution:
+                    IssueDescriptionVersion.record_action(self, self.creation_attribution)
 
                 IssueSequence.objects.create(issue=self, sequence=self.sequence_id, project=self.project)
         else:
@@ -505,6 +518,9 @@ class IssueComment(ChangeTrackerMixin, ProjectBaseModel):
     signature = models.JSONField(null=True, blank=True)
     signature_history = models.JSONField(default=list, blank=True)
 
+    creation_attribution = models.JSONField(null=True, editable=False)
+    edit_attribution = models.JSONField(null=True, editable=False)
+
     TRACKED_FIELDS = ["comment_stripped", "comment_json", "comment_html"]
 
     def save(self, *args, **kwargs):
@@ -517,6 +533,9 @@ class IssueComment(ChangeTrackerMixin, ProjectBaseModel):
 
         self.comment_stripped = strip_tags(self.comment_html) if self.comment_html != "" else ""
         is_creating = self._state.adding
+
+        if is_creating and self.actor_id and self.creation_attribution is None:
+            self.creation_attribution = action_attribution(self.actor, None, timezone.now())
 
         # Prepare description defaults
         description_defaults = {
@@ -802,6 +821,8 @@ class IssueVersion(ProjectBaseModel):
 
 
 class IssueDescriptionVersion(ProjectBaseModel):
+    browser_session_hash = models.CharField(max_length=64, null=True, editable=False)
+    attribution = models.JSONField(null=True, editable=False)
     issue = models.ForeignKey("db.Issue", on_delete=models.CASCADE, related_name="description_versions")
     description_binary = models.BinaryField(null=True)
     description_html = models.TextField(blank=True, default="<p></p>")
@@ -820,25 +841,42 @@ class IssueDescriptionVersion(ProjectBaseModel):
         db_table = "issue_description_versions"
 
     @classmethod
-    def log_issue_description_version(cls, issue, user):
-        try:
-            """
-            Log the issue description version
-            """
-            cls.objects.create(
-                workspace_id=issue.workspace_id,
-                project_id=issue.project_id,
-                created_by_id=issue.created_by_id,
-                updated_by_id=issue.updated_by_id,
-                owned_by_id=user,
-                last_saved_at=timezone.now(),
-                issue_id=issue.id,
-                description_binary=issue.description_binary,
-                description_html=issue.description_html,
-                description_stripped=issue.description_stripped,
-                description_json=issue.description_json,
+    def record_action(cls, issue, attribution):
+        # The item write holds the row lock until this snapshot is committed.
+        latest = cls.objects.filter(issue=issue).order_by("-last_saved_at").first()
+        at = datetime.fromisoformat(attribution["at"])
+        signature = attribution["signature"] or {}
+        session = getattr(get_current_request(), "session", None)
+        browser_session_hash = None
+        if not signature and session and session.session_key and session.get(SESSION_KEY) == attribution["actor_id"]:
+            # A session cookie is a credential. Only store an internal comparison key.
+            browser_session_hash = salted_hmac(
+                "issue-description-autosave", session.session_key, algorithm="sha256"
+            ).hexdigest()
+        fields = {
+            "browser_session_hash": browser_session_hash,
+            "description_binary": issue.description_binary,
+            "description_html": issue.description_html,
+            "description_stripped": issue.description_stripped,
+            "description_json": issue.description_json,
+            "last_saved_at": at,
+            "attribution": attribution,
+        }
+        if latest and latest.attribution and str(latest.owned_by_id) == attribution["actor_id"]:
+            previous = latest.attribution.get("signature") or {}
+            same_session = (
+                signature.get("session_id")
+                and signature.get("session_id") == previous.get("session_id")
+                and signature.get("harness") == previous.get("harness")
             )
-            return True
-        except Exception as e:
-            log_exception(e)
-            return False
+            same_browser = browser_session_hash and browser_session_hash == latest.browser_session_hash
+            if (same_session or same_browser) and 0 <= (at - latest.last_saved_at).total_seconds() <= 600:
+                cls.objects.filter(pk=latest.pk).update(**fields)
+                return
+        cls.objects.create(
+            issue=issue,
+            project_id=issue.project_id,
+            workspace_id=issue.workspace_id,
+            owned_by_id=attribution["actor_id"],
+            **fields,
+        )
