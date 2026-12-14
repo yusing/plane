@@ -57,3 +57,9 @@ Strings live in `packages/i18n/src/locales/<lang>/<namespace>.json`; `en` is the
 ## Pull requests
 
 Open PRs against `preview`. New `.py`, `.ts` and `.tsx` files need the `COPYRIGHT.txt` header (checked in CI, see `COPYRIGHT_CHECK.md`).
+
+## Deployment (custom fork on `oracle_us`)
+
+- Deployments must use images published by GitHub Actions (`git push` and wait for the release workflow to publish the ARM64 image to GHCR).
+- Never bypass CI by running local `docker build` / `docker save` or editing `compose.yaml` on `oracle_us` to pin local image tags or `pull_policy: never`.
+- Keep the `docker` checkout on `oracle_us` clean—remove any temporary build artifacts before finishing.
