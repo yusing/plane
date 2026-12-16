@@ -9,11 +9,12 @@
 :3000 {
 	root * /usr/share/caddy/html
 
-	# Per-client-IP rate limiting for static asset requests
+	# Per-client-IP request limit. A cold page load fetches several hundred files and
+	# users behind one NAT or proxy share an IP, so keep this well above one load.
 	rate_limit {
 		zone static {
 			key {client_ip}
-			events 3000
+			events {$WEB_ASSET_RATE_LIMIT:3000}
 			window 1m
 		}
 	}
@@ -25,17 +26,27 @@
 		X-XSS-Protection "1; mode=block"
 	}
 
-	# Content-hashed Vite assets are immutable
-	@assets {
+	# Build output under /assets is content-hashed, so a file never changes once served.
+	@asset {
 		path /assets/*
 		file
 	}
-	handle @assets {
+	handle @asset {
 		header Cache-Control "public, max-age=31536000, immutable"
 		file_server
 	}
 
-	# SPA fallback and unhashed files always revalidate
+	# A missing hashed file (a tab open across an upgrade) must 404, not get index.html.
+	@missing_asset {
+		path /assets/*
+		not file
+	}
+	handle @missing_asset {
+		header Cache-Control "no-store"
+		respond 404
+	}
+
+	# SPA fallback and unhashed files (index.html, sw.js, manifests) always revalidate
 	handle {
 		header Cache-Control "no-cache"
 		try_files {path} /index.html
